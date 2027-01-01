@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spark-explain"
+version = "0.1.0"
+description = "Explain Spark and PySpark job failures: find the root cause in the log and suggest fixes."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Ankita Sharma", email = "asharma32@atlassian.com" }]
+keywords = ["spark", "pyspark", "debugging", "logs", "data-engineering"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Debuggers",
+    "Topic :: System :: Logging",
+]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+spark-explain = "spark_explain.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/asharma3227/spark-explain"
+Issues = "https://github.com/asharma3227/spark-explain/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
