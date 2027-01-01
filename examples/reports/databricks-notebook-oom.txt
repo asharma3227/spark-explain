@@ -1,4 +1,4 @@
-spark-explain 0.2.0: examples/logs/databricks-notebook-oom.txt, 60 lines
+spark-explain 0.3.0: examples/logs/databricks-notebook-oom.txt, 60 lines
 
 ROOT CAUSE
   java.lang.OutOfMemoryError: Java heap space

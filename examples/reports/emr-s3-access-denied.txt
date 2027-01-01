@@ -1,4 +1,4 @@
-spark-explain 0.2.0: examples/logs/emr-s3-access-denied.log, 17 lines
+spark-explain 0.3.0: examples/logs/emr-s3-access-denied.log, 17 lines
 
 ROOT CAUSE
   com.amazonaws.services.s3.model.AmazonS3Exception: Forbidden (Service: Amazon S3;

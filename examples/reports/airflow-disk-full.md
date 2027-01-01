@@ -41,4 +41,4 @@ An executor or the driver ran out of local disk space. Spark writes shuffle file
 | airflow.exceptions.AirflowException: Cannot execute: spark-submit --master yarn --conf spark.executor.memory=8g --name arrow-spark /app/jobs/orders.py. Error code is: 1. | `examples/logs/airflow-disk-full.log:21` |  |
 | Task 0 in stage 1.0 failed 4 times | `examples/logs/airflow-disk-full.log:5` | SPK-SHF-003: Local disk full while spilling or shuffling |
 
-<sub>spark-explain 0.2.0 · `examples/logs/airflow-disk-full.log` · 22 lines</sub>
+<sub>spark-explain 0.3.0 · `examples/logs/airflow-disk-full.log` · 22 lines</sub>

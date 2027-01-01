@@ -42,4 +42,4 @@ A JVM ran out of heap. When the error comes from a task it is an executor that r
 | --- | --- | --- |
 | Task 57 in stage 3.0 failed 4 times | `examples/logs/skewed-join-oom.log:19` |  |
 
-<sub>spark-explain 0.2.0 · `examples/logs/skewed-join-oom.log` · 32 lines</sub>
+<sub>spark-explain 0.3.0 · `examples/logs/skewed-join-oom.log` · 32 lines</sub>

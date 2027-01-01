@@ -31,4 +31,4 @@ A Python function you gave Spark - a UDF, a pandas UDF, or a function passed to 
 
 **Read more:** [spark.apache.org/…/debugging.html](https://spark.apache.org/docs/latest/api/python/development/debugging.html) · [spark.apache.org/…/udfandudtf.html](https://spark.apache.org/docs/latest/api/python/user_guide/udfandudtf.html)
 
-<sub>spark-explain 0.2.0 · `examples/logs/pyspark-udf-bad-value.log` · 27 lines</sub>
+<sub>spark-explain 0.3.0 · `examples/logs/pyspark-udf-bad-value.log` · 27 lines</sub>

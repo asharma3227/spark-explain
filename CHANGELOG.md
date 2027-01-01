@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.0 - 2027-01-02
+
+Reads logs from more places, reports in more ways, and knows 32 failures.
+
+- Logs from Airflow task logs (the Airflow prefix is removed and Spark's own levels are
+  kept), Databricks and Jupyter notebook tracebacks, and `yarn logs` output, which is
+  split by container.
+- A repeated error is shown from the copy that was thrown, with its frames, not from the
+  driver's quoted copy in the stage-abort message.
+- `--format markdown` for pull requests and CI job summaries, and `--format html`: a
+  self-contained page for one log, or a dashboard with `--each`. `-o FILE` writes any
+  report to a file.
+- `--each` analyses every log (and every YARN container) on its own and groups the root
+  causes.
+- A GitHub Action (`uses: asharma3227/spark-explain@v0.3.0`) that writes the report to
+  the job summary, annotates the root cause, sets `status`, `root-cause`, `entry` and
+  `report` outputs, and can fail the step with `fail-on`.
+- `spark-explain catalog new LOG` drafts a catalog entry for an unknown failure: match
+  rules, a guessed category and a redacted example, ready for you to write the
+  explanation and fixes.
+- 11 new catalog entries: PySpark worker crashes, Python version mismatches, modules
+  missing on executors, functions that cannot be pickled, a lost Py4J connection, errors
+  raised in UDFs; Kafka data loss, shared checkpoints, updates in Delta streaming
+  sources, paths that are not Delta tables and files changed under a query.
+- `examples/` has sample logs with their reports and a dashboard, kept current by the
+  test suite.
+
 ## 0.2.0 - 2027-01-01
 
 Suggestions for failures the catalog does not know yet.

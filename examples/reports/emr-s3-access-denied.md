@@ -41,4 +41,4 @@ S3 refused the request with 403 Access Denied when reading or writing s3a://acme
 | --- | --- | --- |
 | Exit code 15 | `examples/logs/emr-s3-access-denied.log:17` |  |
 
-<sub>spark-explain 0.2.0 · `examples/logs/emr-s3-access-denied.log` · 17 lines</sub>
+<sub>spark-explain 0.3.0 · `examples/logs/emr-s3-access-denied.log` · 17 lines</sub>

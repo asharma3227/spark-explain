@@ -1,4 +1,4 @@
-spark-explain 0.2.0: examples/logs/databricks-missing-column.txt, 29 lines
+spark-explain 0.3.0: examples/logs/databricks-missing-column.txt, 29 lines
 
 ROOT CAUSE
   AnalysisException: [UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function

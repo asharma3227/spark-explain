@@ -9,7 +9,7 @@ explains it with a catalog of known failures written in plain YAML that anyone c
 
 ```text
 $ spark-explain yarn_memory_kill.log
-spark-explain 0.2.0: yarn_memory_kill.log, 11 lines
+spark-explain 0.3.0: yarn_memory_kill.log, 11 lines
 
 ROOT CAUSE
   Container killed for exceeding its physical memory limit: 12.1 GB of 12 GB used
@@ -77,7 +77,9 @@ dashboard of all of them.
   failure quoted inside a `Job aborted due to stage failure` message.
 - PySpark tracebacks: a `Py4JJavaError` is joined to the Java error it wraps, and the
   worker traceback inside a `PythonException` becomes its cause, so the root cause is the
-  line in your UDF.
+  line in your UDF. Notebook tracebacks (Databricks, Jupyter) are read too.
+- Airflow task logs: the Airflow prefix is removed and Spark's own log levels are kept.
+- `yarn logs` output is split by container, so `--each` reports every container.
 - Spark error classes (`[UNRESOLVED_COLUMN.WITH_SUGGESTION]`) and SQLSTATE codes.
 - Failures without an exception: YARN memory kills, exit codes such as 137 and 143, lost
   executors, heartbeat timeouts and stage aborts.
