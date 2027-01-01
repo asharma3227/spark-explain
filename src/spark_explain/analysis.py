@@ -34,6 +34,7 @@ _WRAPPER_TYPES = {
     "InvocationTargetException",
     "UndeclaredThrowableException",
     "StreamingQueryException",
+    "AirflowException",  # "Cannot execute: spark-submit ..." wraps the Spark failure
 }
 _WRAPPER_MESSAGES = re.compile(
     r"^(?:Job aborted\b|Writing job aborted|Task failed while writing rows|Exception thrown in awaitResult"

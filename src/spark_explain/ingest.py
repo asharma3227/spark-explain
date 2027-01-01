@@ -56,6 +56,16 @@ _ISO_PREFIX = re.compile(
 
 _PREFIXES = (_SPARK_PREFIX, _ISO_PREFIX)
 
+# Airflow task logs: "[2024-01-15, 10:21:33 UTC] {spark_submit.py:521} INFO - <line>"
+# (also "[2024-01-15 10:21:33,123]" and "[2024-01-15T10:21:33.123+0000]").
+_AIRFLOW_PREFIX = re.compile(
+    r"^\[\d{4}-\d{2}-\d{2}[ ,T][^\]]*\]\s+\{(?P<logger>[\w.\-]+):\d+\}\s+" + _LEVEL + r"\s+-\s?"
+)
+# Airflow loggers that relay another process's output line by line. Their
+# level (always INFO) says nothing about the line, so the relayed line's own
+# prefix decides; without one the line is a continuation, like a stack frame.
+_RELAYS = re.compile(r"submit|subprocess|pod_manager|process_utils|logging_mixin|bash|docker|ssh")
+
 
 @dataclass(frozen=True)
 class Line:
@@ -89,11 +99,25 @@ def clean_line(raw: str) -> tuple[str, str | None]:
     stack frames and indented traceback lines are recognised.
     """
     text = _ANSI.sub("", raw.rstrip("\r\n")).rstrip()
+    airflow = _AIRFLOW_PREFIX.match(text)
+    if airflow:
+        text = text[airflow.end():]
+        if not _RELAYS.search(airflow.group("logger")):
+            return text, _normal_level(airflow.group("level"))
+        inner, level = _strip_prefix(text)
+        return inner, level
+    return _strip_prefix(text)
+
+
+def _normal_level(level: str) -> str:
+    return "WARN" if level == "WARNING" else level
+
+
+def _strip_prefix(text: str) -> tuple[str, str | None]:
     for pattern in _PREFIXES:
         m = pattern.match(text)
         if m:
-            level = m.group("level")
-            return text[m.end():], "WARN" if level == "WARNING" else level
+            return text[m.end():], _normal_level(m.group("level"))
     return text, None
 
 

@@ -1,0 +1,22 @@
+[2024-01-15, 10:20:00 UTC] {taskinstance.py:1157} INFO - Dependencies all met for dep_context=non-requeueable deps ti=<TaskInstance: daily_orders.aggregate scheduled__2024-01-14T00:00:00+00:00 [queued]>
+[2024-01-15, 10:20:01 UTC] {spark_submit.py:351} INFO - Spark-Submit cmd: spark-submit --master yarn --conf spark.executor.memory=8g --name arrow-spark /app/jobs/orders.py
+[2024-01-15, 10:20:05 UTC] {spark_submit.py:521} INFO - 24/01/15 10:20:05 INFO SparkContext: Running Spark version 3.5.1
+[2024-01-15, 10:21:33 UTC] {spark_submit.py:521} INFO - 24/01/15 10:21:33 ERROR FileFormatWriter: Aborting job 9b1c.
+[2024-01-15, 10:21:33 UTC] {spark_submit.py:521} INFO - org.apache.spark.SparkException: Job aborted due to stage failure: Task 0 in stage 1.0 failed 4 times, most recent failure: Lost task 0.3 in stage 1.0 (TID 4) (10.0.0.9 executor 1): java.io.IOException: No space left on device
+[2024-01-15, 10:21:33 UTC] {spark_submit.py:521} INFO - at java.base/java.io.FileOutputStream.writeBytes(Native Method)
+[2024-01-15, 10:21:33 UTC] {spark_submit.py:521} INFO - at org.apache.spark.storage.DiskBlockObjectWriter.write(DiskBlockObjectWriter.scala:310)
+[2024-01-15, 10:21:33 UTC] {spark_submit.py:521} INFO - Caused by: java.io.IOException: No space left on device
+[2024-01-15, 10:21:33 UTC] {spark_submit.py:521} INFO - at java.base/java.io.FileOutputStream.writeBytes(Native Method)
+[2024-01-15, 10:21:33 UTC] {spark_submit.py:521} INFO - ... 12 more
+[2024-01-15, 10:21:34 UTC] {spark_submit.py:521} INFO - Traceback (most recent call last):
+[2024-01-15, 10:21:34 UTC] {spark_submit.py:521} INFO - File "/app/jobs/orders.py", line 44, in <module>
+[2024-01-15, 10:21:34 UTC] {spark_submit.py:521} INFO - daily.write.mode("overwrite").parquet(out)
+[2024-01-15, 10:21:34 UTC] {spark_submit.py:521} INFO - py4j.protocol.Py4JJavaError: An error occurred while calling o85.parquet.
+[2024-01-15, 10:21:35 UTC] {taskinstance.py:2731} ERROR - Task failed with exception
+Traceback (most recent call last):
+  File "/home/airflow/.local/lib/python3.11/site-packages/airflow/models/taskinstance.py", line 444, in _execute_task
+    result = _execute_callable(context=context, **execute_callable_kwargs)
+  File "/home/airflow/.local/lib/python3.11/site-packages/airflow/providers/apache/spark/hooks/spark_submit.py", line 502, in submit
+    raise AirflowException(
+airflow.exceptions.AirflowException: Cannot execute: spark-submit --master yarn --conf spark.executor.memory=8g --name arrow-spark /app/jobs/orders.py. Error code is: 1.
+[2024-01-15, 10:21:35 UTC] {taskinstance.py:1206} INFO - Marking task as UP_FOR_RETRY. dag_id=daily_orders, task_id=aggregate

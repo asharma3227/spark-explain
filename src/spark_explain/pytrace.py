@@ -44,8 +44,12 @@ def _read_traceback(lines: list[Line], i: int) -> tuple[ExceptionRecord | None, 
         if m:
             where = f"{m.group('file')}:{m.group('line')}"
             frames.append(f"{where} in {m.group('func')}" if m.group("func") else where)
-        elif not (frames and text.startswith(" ") and text.strip()):
-            break  # not a source line or a caret line under a frame
+        elif not frames or not text.strip():
+            break
+        elif not text.startswith(" ") and (_EXC.match(text) or not _FILE.match(lines[j - 1].text)):
+            # Unindented: the exception line, unless it is the source line right
+            # under a frame in a log that stripped indentation (Airflow does).
+            break
         j += 1
     if j >= len(lines):
         return None, j

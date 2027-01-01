@@ -72,12 +72,13 @@ def _next_non_blank(lines: list[Line], j: int) -> int:
 
 def _in_python_traceback(lines: list[Line], i: int) -> bool:
     """True when line ``i`` ends a Python traceback rather than starting a Java trace."""
-    # Walk back over the indented source and caret lines under the last frame.
-    for k in range(i - 1, max(i - 7, -1), -1):
-        text = lines[k].text
-        if _PY_FRAME.match(text):
+    # Walk back over the source and caret lines under the last frame. They are
+    # indented, except in logs that strip indentation (Airflow relays do).
+    for k in range(i - 1, max(i - 5, -1), -1):
+        line = lines[k]
+        if _PY_FRAME.match(line.text):
             return True
-        if not text.strip() or not text[0].isspace():
+        if not line.text.strip() or line.level is not None or _FRAME.match(line.text):
             return False
     return False
 
@@ -205,11 +206,11 @@ def _parse_block(lines: list[Line], i: int, level: str | None) -> tuple[Exceptio
 
 
 def _starts_trace(lines: list[Line], i: int, m: re.Match[str]) -> bool:
-    if m.group("caused") or m.group("suppressed"):
-        return True  # a chain whose head was cut off; still worth reading
+    if m.group("caused") or m.group("suppressed") or m.group("py4j"):
+        return True  # a chain whose head was cut off, or the Java side of a Py4JJavaError
     if _in_python_traceback(lines, i):
         return False
-    if m.group("py4j") or m.group("lost") or _THROWABLE.search(m.group("type")):
+    if m.group("lost") or _THROWABLE.search(m.group("type")):
         return True
     # Any other dotted name counts only when stack frames follow it.
     _, j = _read_message(lines, i + 1, m.group("msg"))
