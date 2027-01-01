@@ -1,0 +1,4 @@
+24/01/15 08:00:01 INFO SparkContext: Running Spark version 3.5.1
+24/01/15 08:00:30 INFO DAGScheduler: Job 0 finished: save at Job.scala:41, took 28.114 s
+24/01/15 08:00:31 WARN Utils: Your hostname resolves to a loopback address
+24/01/15 08:00:31 INFO SparkContext: Successfully stopped SparkContext

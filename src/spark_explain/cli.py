@@ -7,8 +7,14 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .analysis import Analysis, analyze
+from .ingest import read_inputs
 
 PROG = "spark-explain"
+
+EXIT_OK = 0
+EXIT_ERROR = 1
+EXIT_NO_FAILURE = 2
 
 
 class UsageError(Exception):
@@ -40,11 +46,29 @@ def check_inputs(logs: list[str]) -> list[str]:
     return logs
 
 
+def print_root_cause(analysis: Analysis) -> None:
+    root = analysis.root_cause
+    if root is None:
+        print(f"No failure found in {analysis.line_count} lines.")
+        return
+    print(f"Root cause: {root.title}")
+    seen = f" (seen {root.count} times)" if root.count > 1 else ""
+    print(f"  where: {root.line.where}{seen}")
+    if len(root.chain) > 1:
+        print("  chain: " + " -> ".join(r.short_type for r in root.chain))
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        check_inputs(args.logs)
+        names = check_inputs(args.logs)
+        logs = read_inputs(names)
     except UsageError as exc:
         print(f"{PROG}: error: {exc}", file=sys.stderr)
-        return 1
-    return 0
+        return EXIT_ERROR
+    except OSError as exc:
+        print(f"{PROG}: error: cannot read {exc.filename or 'input'}: {exc.strerror or exc}", file=sys.stderr)
+        return EXIT_ERROR
+    analysis = analyze(logs)
+    print_root_cause(analysis)
+    return EXIT_OK if analysis.root_cause else EXIT_NO_FAILURE

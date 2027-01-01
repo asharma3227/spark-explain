@@ -1,0 +1,19 @@
+24/01/15 09:00:01 INFO SparkContext: Running Spark version 3.5.1
+24/01/15 09:00:09 INFO InMemoryFileIndex: It took 61 ms to list leaf files for 1 paths.
+Traceback (most recent call last):
+  File "/app/jobs/orders.py", line 27, in <module>
+    daily = orders.groupBy("day").agg(F.sum("amount").alias("total"))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/sql/group.py", line 186, in agg
+    jdf = self._jgd.agg(exprs[0]._jc, _to_seq(self.session._sc, [c._jc for c in exprs[1:]]))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/spark/python/lib/py4j-0.10.9.7-src.zip/py4j/java_gateway.py", line 1322, in __call__
+    return_value = get_return_value(
+                   ^^^^^^^^^^^^^^^^^
+  File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/errors/exceptions/captured.py", line 185, in deco
+    raise converted from None
+pyspark.errors.exceptions.captured.AnalysisException: [UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name `amount` cannot be resolved. Did you mean one of the following? [`amt`, `day`, `order_id`]. SQLSTATE: 42703;
+'Aggregate [day#2], [day#2, sum('amount) AS total#10]
++- Relation [order_id#0L,amt#1,day#2] parquet
+
+24/01/15 09:00:10 INFO SparkContext: Invoking stop() from shutdown hook

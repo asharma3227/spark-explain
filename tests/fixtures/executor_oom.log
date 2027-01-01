@@ -1,0 +1,32 @@
+24/01/15 10:20:01 INFO SparkContext: Running Spark version 3.5.1
+24/01/15 10:20:01 INFO ResourceUtils: ==============================================================
+24/01/15 10:20:02 INFO SparkContext: Submitted application: daily-orders
+24/01/15 10:20:40 INFO DAGScheduler: Submitting 200 missing tasks from ResultStage 2 (MapPartitionsRDD[12] at save at OrdersJob.scala:41)
+24/01/15 10:21:10 WARN TaskSetManager: Lost task 3.0 in stage 2.0 (TID 38) (10.0.1.5 executor 2): java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.util.Arrays.copyOf(Arrays.java:3537)
+	at org.apache.spark.sql.catalyst.expressions.UnsafeRow.copy(UnsafeRow.java:480)
+	at org.apache.spark.sql.execution.aggregate.ObjectAggregationIterator.processInputs(ObjectAggregationIterator.scala:162)
+
+24/01/15 10:21:20 WARN TaskSetManager: Lost task 3.1 in stage 2.0 (TID 39) (10.0.1.6 executor 3): java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.util.Arrays.copyOf(Arrays.java:3537)
+	at org.apache.spark.sql.catalyst.expressions.UnsafeRow.copy(UnsafeRow.java:480)
+
+24/01/15 10:21:33 ERROR TaskSetManager: Task 3 in stage 2.0 failed 4 times; aborting job
+24/01/15 10:21:33 ERROR FileFormatWriter: Aborting job 9b1c4a2e-5d0f-4a51-9d1e-0c2d9f6b7a10.
+org.apache.spark.SparkException: Job aborted due to stage failure: Task 3 in stage 2.0 failed 4 times, most recent failure: Lost task 3.3 in stage 2.0 (TID 41) (10.0.1.5 executor 2): java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.util.Arrays.copyOf(Arrays.java:3537)
+	at org.apache.spark.sql.catalyst.expressions.UnsafeRow.copy(UnsafeRow.java:480)
+
+Driver stacktrace:
+	at org.apache.spark.scheduler.DAGScheduler.failJobAndIndependentStages(DAGScheduler.scala:2672)
+	at org.apache.spark.scheduler.DAGScheduler.$anonfun$abortStage$2(DAGScheduler.scala:2608)
+	at org.apache.spark.scheduler.DAGScheduler.abortStage(DAGScheduler.scala:2607)
+Caused by: java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.util.Arrays.copyOf(Arrays.java:3537)
+	at org.apache.spark.sql.catalyst.expressions.UnsafeRow.copy(UnsafeRow.java:480)
+	... 3 more
+24/01/15 10:21:34 INFO SparkContext: Invoking stop() from shutdown hook
+24/01/15 10:21:34 ERROR Utils: Uncaught exception in thread shutdown-hook-0
+java.lang.InterruptedException
+	at java.base/java.util.concurrent.locks.AbstractQueuedSynchronizer.acquireSharedInterruptibly(AbstractQueuedSynchronizer.java:1048)
+24/01/15 10:21:35 INFO SparkContext: Successfully stopped SparkContext
