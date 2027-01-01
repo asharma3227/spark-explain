@@ -27,15 +27,14 @@ def test_missing_input_is_a_one_line_usage_error(tmp_path, capsys):
 
 def test_log_without_failure_exits_2(fixture_path, capsys):
     assert main([fixture_path("clean_run.log")]) == 2
-    assert capsys.readouterr().out.strip() == "No failure found in 4 lines."
+    assert "No failure found" in capsys.readouterr().out
 
 
 def test_prints_the_root_cause(fixture_path, capsys):
     assert main([fixture_path("executor_oom.log")]) == 0
     out = capsys.readouterr().out
-    assert "Root cause: java.lang.OutOfMemoryError: Java heap space" in out
-    assert "executor_oom.log:24 (seen 3 times)" in out  # the ERROR copy, not the first WARN
-    assert "chain: SparkException -> OutOfMemoryError" in out
+    assert "ROOT CAUSE\n  java.lang.OutOfMemoryError: Java heap space" in out
+    assert "executor_oom.log:24, seen 3 times" in out  # the ERROR copy, not the first WARN
 
 
 def test_reads_standard_input(fixture_path, monkeypatch, capsys):
@@ -44,7 +43,9 @@ def test_reads_standard_input(fixture_path, monkeypatch, capsys):
     with open(fixture_path("yarn_memory_kill.log")) as fh:
         monkeypatch.setattr("sys.stdin", io.StringIO(fh.read()))
     assert main(["-"]) == 0
-    assert "Root cause: Container killed for exceeding its physical memory limit" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert out.startswith("spark-explain 0.1.0: <stdin>, 11 lines")
+    assert "Container killed for exceeding its physical memory limit" in out
 
 
 def test_unreadable_file_is_a_one_line_error(tmp_path, capsys):

@@ -10,7 +10,8 @@ from . import __version__
 from .analysis import Analysis, analyze
 from .catalog import CatalogError, load_catalog
 from .ingest import read_inputs
-from .matcher import Explained, explain
+from .matcher import explain
+from .report import render_json, render_text
 
 PROG = "spark-explain"
 
@@ -34,7 +35,25 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="LOG",
         help="log files or folders to read; use '-' (or nothing) for standard input",
     )
+    parser.add_argument(
+        "-f",
+        "--format",
+        choices=("text", "json"),
+        default="text",
+        help="report format (default: text)",
+    )
+    parser.add_argument(
+        "--top",
+        type=int,
+        default=5,
+        metavar="N",
+        help="how many other findings to list after the root cause (default: 5)",
+    )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
+    parser.epilog = (
+        "exit status: 0 a failure was found (explained or not), 1 usage or read error, "
+        "2 no failure found in the logs"
+    )
     return parser
 
 
@@ -46,22 +65,6 @@ def check_inputs(logs: list[str]) -> list[str]:
         if name != "-" and not Path(name).exists():
             raise UsageError(f"no such file or folder: {name}")
     return logs
-
-
-def print_root_cause(analysis: Analysis, explained: list[Explained]) -> None:
-    root = analysis.root_cause
-    if root is None:
-        print(f"No failure found in {analysis.line_count} lines.")
-        return
-    print(f"Root cause: {root.title}")
-    seen = f" (seen {root.count} times)" if root.count > 1 else ""
-    print(f"  where: {root.line.where}{seen}")
-    if len(root.chain) > 1:
-        print("  chain: " + " -> ".join(r.short_type for r in root.chain))
-    best = explained[0].best if explained else None
-    if best is not None:
-        print(f"Known issue: {best.entry.id} {best.entry.title}")
-        print(f"  {best.explanation}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -81,5 +84,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{PROG}: error: bad catalog entry: {exc}", file=sys.stderr)
         return EXIT_ERROR
     analysis = analyze(logs)
-    print_root_cause(analysis, explain(analysis, catalog))
+    explained = explain(analysis, catalog, limit=max(args.top, 0) + 1)
+    if args.format == "json":
+        sys.stdout.write(render_json(analysis, explained))
+    else:
+        sys.stdout.write(render_text(analysis, explained, top=max(args.top, 0)))
     return EXIT_OK if analysis.root_cause else EXIT_NO_FAILURE

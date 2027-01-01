@@ -16,7 +16,7 @@ causes:
   - Aggregations such as collect_list, collect_set or groupByKey keep every value of a group in memory.
 fixes:
   - Open the failed stage in the Spark UI. If one task reads far more shuffle data than the median, fix the skew first (spark.sql.adaptive.skewJoin.enabled=true, salt the hot key, or filter out null keys before the join).
-  - Use more, smaller partitions (raise spark.sql.shuffle.partitions, or spark.sql.adaptive.advisoryPartitionSizeInBytes lower) so each task holds less data.
+  - Use more, smaller partitions (raise spark.sql.shuffle.partitions, or lower spark.sql.adaptive.advisoryPartitionSizeInBytes) so each task holds less data.
   - Give each task more memory with spark.executor.memory, or lower spark.executor.cores so fewer tasks share one executor heap.
   - If the error is in the driver, avoid collect() and toPandas() on large data (write it out instead), or raise spark.driver.memory.
 docs:
