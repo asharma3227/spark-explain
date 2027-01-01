@@ -1,5 +1,10 @@
 """Read Spark logs from files, folders, gzip archives or standard input.
 
+Output of ``yarn logs -applicationId ...`` is split into one log per
+container and log type, named like ``app.log container_..._000003/stderr``,
+so findings say which container they came from (``_000001`` is the
+ApplicationMaster, which runs the driver in cluster mode).
+
 Every line is cleaned before the parsers see it: terminal colour codes are
 removed and the usual log4j / ISO-8601 prefix (timestamp, level, logger) is
 split off, so a stack frame or exception header looks the same whether it
@@ -100,6 +105,53 @@ def parse_lines(source: str, raw_lines: Iterable[str], start: int = 1) -> Log:
     return log
 
 
+_YARN_CONTAINER = re.compile(r"^Container: (?P<container>container_[\w]+) on (?P<host>\S+)\s*$")
+_YARN_LOGTYPE = re.compile(r"^LogType:\s*(?P<type>\S+)\s*$")
+_YARN_CONTENTS = re.compile(r"^Log ?Contents:\s*$")
+_YARN_END = re.compile(r"^End of LogType:\s*\S*\s*$")
+
+
+def split_yarn_aggregated(log: Log) -> list[Log] | None:
+    """Split ``yarn logs`` output into one Log per container and log type.
+
+    Returns None when the log is not in that format. Line numbers still
+    refer to the original file.
+    """
+    if not any(_YARN_CONTAINER.match(line.text) for line in log.lines[:200]):
+        return None
+    parts: list[Log] = []
+    container = logtype = None
+    current: Log | None = None
+    for line in log.lines:
+        text = line.text
+        if current is not None:
+            if _YARN_END.match(text):
+                if current.lines:
+                    parts.append(current)
+                current = None
+            else:
+                current.lines.append(Line(current.source, line.number, line.text, line.level))
+            continue
+        m = _YARN_CONTAINER.match(text)
+        if m:
+            container = m.group("container")
+            continue
+        m = _YARN_LOGTYPE.match(text)
+        if m:
+            logtype = m.group("type")
+            continue
+        if _YARN_CONTENTS.match(text) and container:
+            current = Log(f"{log.source} {container}/{logtype or 'log'}")
+    if current is not None and current.lines:  # file cut off before "End of LogType"
+        parts.append(current)
+    return parts
+
+
+def expand(log: Log) -> list[Log]:
+    """A log as read, or the logs it is made of."""
+    return split_yarn_aggregated(log) or [log]
+
+
 def _is_gzip(path: Path) -> bool:
     with path.open("rb") as fh:
         return fh.read(2) == b"\x1f\x8b"
@@ -146,14 +198,14 @@ def read_inputs(names: Iterable[str], stdin: IO[str] | None = None) -> list[Log]
     logs: list[Log] = []
     for name in names:
         if name == STDIN:
-            logs.append(read_stream(stdin if stdin is not None else sys.stdin))
+            logs.extend(expand(read_stream(stdin if stdin is not None else sys.stdin)))
             continue
         path = Path(name)
         if path.is_dir():
             for child in _files_in(path):
                 if not _is_gzip(child) and _looks_binary(child):
                     continue
-                logs.append(read_file(child))
+                logs.extend(expand(read_file(child)))
         else:
-            logs.append(read_file(path))
+            logs.extend(expand(read_file(path)))
     return logs
