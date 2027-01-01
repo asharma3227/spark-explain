@@ -16,7 +16,8 @@ to this module; teams can add their own folders with ``--catalog DIR``.
     extract:                        # optional; named groups fill {placeholders}
       - 'of (?P<limit>[\\d.]+ ?[KMGT]?B) physical'
     explanation: >
-      What happened, in plain words.
+      What happened, in plain words. The limit was {limit|the container limit}.
+      # {name|fallback} uses the fallback text when the log lacks the value
     causes: [...]                   # optional
     fixes: [...]                    # required, most useful first
     docs: [https://...]             # optional
@@ -57,7 +58,8 @@ REQUIRED_KEYS = ("id", "title", "category", "match", "explanation", "fixes")
 OPTIONAL_KEYS = ("extract", "causes", "docs", "example")
 
 ID_PATTERN = re.compile(r"^SPK-[A-Z]+-\d{3}$")
-PLACEHOLDER = re.compile(r"\{([a-z_][a-z0-9_]*)\}")
+# {name} or {name|text to use when the log does not contain the value}
+PLACEHOLDER = re.compile(r"\{([a-z_][a-z0-9_]*)(?:\|([^{}]*))?\}")
 _ERROR_CLASS_VALUE = re.compile(r"^[A-Z_][A-Z0-9_]*(?:\.[A-Z_][A-Z0-9_]*)*$")
 
 
@@ -101,7 +103,7 @@ class Entry:
     def placeholders(self) -> set[str]:
         names: set[str] = set()
         for text in (self.explanation, *self.causes, *self.fixes):
-            names.update(PLACEHOLDER.findall(text))
+            names.update(m.group(1) for m in PLACEHOLDER.finditer(text))
         return names
 
 

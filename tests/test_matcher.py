@@ -113,3 +113,14 @@ def test_builtin_catalog_explains_the_heap_fixture(fixture_path):
 
     result = analyze(read_inputs([fixture_path("executor_oom.log")]))
     assert explain(result, load_catalog())[0].best.entry.id == "SPK-MEM-001"
+
+
+def test_placeholder_fallback_text_is_used_when_the_log_lacks_the_value(fixture_path):
+    cat = catalog({
+        "id": "SPK-TST-001",
+        "match": {"message": "Container killed by YARN"},
+        "extract": ["(?P<limit>[\\d.]+ GB) physical", "overheadMb=(?P<overhead>\\d+)"],
+        "explanation": "Limit {limit|unknown}; overhead {overhead|the default overhead}.",
+    })
+    best = explain(analyze(read_inputs([fixture_path("yarn_memory_kill.log")])), cat)[0].best
+    assert best.explanation == "Limit 12 GB; overhead the default overhead."

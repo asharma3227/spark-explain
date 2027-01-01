@@ -30,6 +30,12 @@ def test_valid_entry_is_compiled():
     assert e.match.specificity == 3
 
 
+def test_placeholders_with_fallback_text_are_still_checked():
+    assert entry(explanation="Used {used|some memory}.").placeholders == {"used"}
+    with pytest.raises(CatalogError, match="placeholder {spare}"):
+        entry(explanation="{spare|x}")
+
+
 def test_specificity_weights():
     assert entry(match={"error_class": "DIVIDE_BY_ZERO"}).match.specificity == 4
     assert entry(match={"text": "x", "message": "y"}).match.specificity == 2

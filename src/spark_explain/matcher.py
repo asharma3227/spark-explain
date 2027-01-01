@@ -33,8 +33,19 @@ class MatchResult:
         return self.entry.match.specificity
 
     def render(self, text: str) -> str:
-        """Fill ``{placeholders}`` with the extracted values, or ``<name>`` when unknown."""
-        return PLACEHOLDER.sub(lambda m: self.values.get(m.group(1), f"<{m.group(1)}>"), text)
+        """Fill ``{placeholders}`` with the extracted values.
+
+        A value the log did not contain becomes the placeholder's fallback
+        text (``{name|fallback}``), or ``<name>`` when it has none.
+        """
+
+        def fill(m) -> str:
+            name, fallback = m.group(1), m.group(2)
+            if name in self.values:
+                return self.values[name]
+            return fallback.strip() if fallback is not None else f"<{name}>"
+
+        return PLACEHOLDER.sub(fill, text)
 
     @property
     def explanation(self) -> str:
