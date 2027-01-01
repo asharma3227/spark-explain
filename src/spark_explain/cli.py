@@ -16,6 +16,7 @@ from .excerpt import build_excerpt
 from .ingest import read_inputs
 from .matcher import explain
 from .report import render_json, render_text
+from .report_markdown import render_markdown
 from .redact import Redactor
 from .selftest import FAILED, SKIPPED, check_catalog
 from .suggest import ProviderError, build_request
@@ -57,9 +58,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "-f",
         "--format",
-        choices=("text", "json"),
+        choices=("text", "json", "markdown"),
         default="text",
-        help="report format (default: text)",
+        help="report format (default: text); markdown suits pull requests and CI job summaries",
     )
     _add_catalog_option(parser)
     parser.add_argument(
@@ -216,6 +217,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.format == "json":
         sys.stdout.write(render_json(analysis, explained, suggestion, provider_name))
+    elif args.format == "markdown":
+        sys.stdout.write(render_markdown(analysis, explained, top=max(args.top, 0), suggestion=suggestion,
+                                         provider=provider_name))
     else:
         sys.stdout.write(render_text(analysis, explained, top=max(args.top, 0), suggestion=suggestion,
                                      provider=provider_name))
