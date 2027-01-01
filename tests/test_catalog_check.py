@@ -86,4 +86,4 @@ def test_catalog_folders_from_the_environment(own, tmp_path, monkeypatch, capsys
 def test_catalog_needs_a_command(capsys):
     with pytest.raises(SystemExit) as exc:
         main(["catalog"])
-    assert exc.value.code == 2
+    assert exc.value.code == 1

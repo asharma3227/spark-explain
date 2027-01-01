@@ -28,8 +28,16 @@ class UsageError(Exception):
     """A problem with the command line or its inputs; reported in one line, exit status 1."""
 
 
+class _Parser(argparse.ArgumentParser):
+    """argparse exits with 2 on bad options, which here means "no failure found"."""
+
+    def error(self, message: str):  # type: ignore[override]
+        self.print_usage(sys.stderr)
+        self.exit(EXIT_ERROR, f"{self.prog}: error: {message}\n")
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog=PROG,
         description="Explain why a Spark or PySpark job failed: find the root cause in its log and suggest fixes.",
     )
@@ -80,7 +88,7 @@ def catalog_dirs(cli_dirs: list[str]) -> list[str]:
 
 
 def build_catalog_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog=f"{PROG} catalog", description="Work with the catalog of known failures.")
+    parser = _Parser(prog=f"{PROG} catalog", description="Work with the catalog of known failures.")
     sub = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
     check = sub.add_parser("check", help="load every entry and check each one explains its own example log")
     _add_catalog_option(check)

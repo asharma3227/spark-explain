@@ -66,3 +66,11 @@ def test_runs_as_a_module():
     out = subprocess.run([sys.executable, "-m", "spark_explain", "--version"],
                          capture_output=True, text=True, env=env, check=True)
     assert out.stdout.strip() == f"spark-explain {__version__}"
+
+
+@pytest.mark.parametrize("args", [["--format", "xml"], ["--top", "many"], ["--no-such-option"]])
+def test_bad_options_exit_1_not_2(args, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(args)
+    assert exc.value.code == 1  # 2 means "no failure found"
+    assert "spark-explain: error: " in capsys.readouterr().err
