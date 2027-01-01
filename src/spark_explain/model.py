@@ -26,6 +26,7 @@ class ExceptionRecord:
     suppressed: list[ExceptionRecord] = field(default_factory=list)
     thread: str | None = None
     level: str | None = None  # log level of the record that carried the trace
+    quoted: bool = False  # rebuilt from a quote in another message, not a trace of its own
     start: int = 0  # first line of the block when it begins before the header (a Python traceback)
     end: int = 0  # number of the last line that belongs to this record's block
     error_class: str | None = None  # e.g. UNRESOLVED_COLUMN.WITH_SUGGESTION

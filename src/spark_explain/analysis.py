@@ -99,7 +99,7 @@ class Finding:
     """One distinct problem found in the logs."""
 
     kind: str  # "exception" or "signal"
-    line: Line  # where its best-scored copy is (an ERROR beats an earlier WARN)
+    line: Line  # the copy shown as evidence: thrown rather than quoted, with frames, best scored
     score: float
     count: int = 1
     record: ExceptionRecord | None = None  # the chain member chosen as the cause
@@ -196,6 +196,13 @@ def score_signal(signal: sig.Signal) -> float:
     return score + _count_bonus(signal.count)
 
 
+def _evidence_rank(f: Finding) -> tuple[bool, bool, float]:
+    """Which copy of a repeated error to show: one that was thrown, with frames, then the best scored."""
+    if f.record is None:
+        return (True, False, f.score)
+    return (not f.record.quoted, bool(f.record.frames), f.score)
+
+
 def rank(exceptions: list[ExceptionRecord], signals: list[sig.Signal]) -> list[Finding]:
     merged: dict[tuple[str, ...], Finding] = {}
     order: dict[tuple[str, ...], int] = {}
@@ -208,9 +215,11 @@ def rank(exceptions: list[ExceptionRecord], signals: list[sig.Signal]) -> list[F
             return
         kept = merged[key]
         kept.count += finding.count
-        if finding.score > kept.score:  # keep the best-scored copy as evidence
+        score = max(kept.score, finding.score)
+        if _evidence_rank(finding) > _evidence_rank(kept):
             finding.count = kept.count
-            merged[key] = finding
+            merged[key] = kept = finding
+        kept.score = score
 
     for top in exceptions:
         record = cause_of(top)

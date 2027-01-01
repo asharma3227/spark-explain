@@ -104,3 +104,20 @@ def test_a_bare_cause_does_not_hide_the_message_above_it():
 def test_a_bare_exception_alone_is_still_reported():
     root = analyze_text("java.lang.NullPointerException\n\tat a.B.c(B.java:1)\n").root_cause
     assert root.title == "java.lang.NullPointerException"
+
+
+def test_evidence_is_a_thrown_copy_not_one_quoted_in_an_abort_message():
+    result = analyze_text(
+        "24/01/15 10:21:30 ERROR Executor: Exception in task 3.3 in stage 2.0 (TID 41)\n"
+        "java.lang.OutOfMemoryError: Java heap space\n"
+        "\tat java.base/java.util.Arrays.copyOf(Arrays.java:3537)\n"
+        "24/01/15 10:21:33 ERROR ApplicationMaster: User class threw exception\n"
+        "org.apache.spark.SparkException: Job aborted due to stage failure: Task 3 in stage 2.0 failed 4 times, "
+        "most recent failure: Lost task 3.3 in stage 2.0 (TID 41) (h executor 2): java.lang.OutOfMemoryError: Java heap space\n"
+        "Driver stacktrace:\n"
+        "\tat org.apache.spark.scheduler.DAGScheduler.abortStage(DAGScheduler.scala:2607)\n"
+    )
+    root = result.root_cause
+    assert root.line.number == 2  # the executor's trace, not line 5's quote
+    assert root.count == 2
+    assert not root.record.quoted

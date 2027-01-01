@@ -137,6 +137,7 @@ def _embedded_cause(record: ExceptionRecord, task_frames: list[str]) -> Exceptio
         line=record.line,
         frames=list(task_frames),
         level=record.level,
+        quoted=True,
         end=record.end,
     )
     return cause
