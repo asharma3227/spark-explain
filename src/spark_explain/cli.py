@@ -10,10 +10,16 @@ from pathlib import Path
 from . import __version__
 from .analysis import Analysis, analyze
 from .catalog import CatalogError, load_catalog, load_folder
+from .config import ConfigError, load_config
+from .excerpt import build_excerpt
 from .ingest import read_inputs
 from .matcher import explain
 from .report import render_json, render_text
+from .redact import Redactor
 from .selftest import FAILED, SKIPPED, check_catalog
+from .suggest import ProviderError, build_request
+from .suggest.evidence import Checked, check_evidence
+from .suggest.plugins import get_provider
 
 PROG = "spark-explain"
 
@@ -62,6 +68,16 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help="how many other findings to list after the root cause (default: 5)",
     )
+    ai = parser.add_argument_group(
+        "suggestions",
+        "ask a configured provider to suggest a cause; only a short, redacted excerpt is sent",
+    )
+    ai.add_argument(
+        "--ai",
+        action="store_true",
+        help="ask for a suggestion when no catalog entry explains the root cause",
+    )
+    ai.add_argument("--ai-always", action="store_true", help="ask even when a catalog entry matches")
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     parser.epilog = (
         "exit status: 0 a failure was found (explained or not), 1 usage or read error, "
@@ -150,8 +166,25 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_ERROR
     analysis = analyze(logs)
     explained = explain(analysis, catalog, limit=max(args.top, 0) + 1)
+
+    suggestion: Checked | None = None
+    provider_name = ""
+    wants = args.ai_always or (args.ai and explained and explained[0].best is None)
+    if wants and analysis.root_cause is not None:
+        try:
+            config = load_config()
+            redactor = Redactor(config.redact_patterns)
+            provider = get_provider(config)
+            excerpt = build_excerpt(analysis, redactor)
+            answer = provider.suggest(build_request(analysis, explained, excerpt, redactor))
+            suggestion, provider_name = check_evidence(answer, excerpt), provider.name
+        except (ConfigError, ProviderError, ValueError) as exc:
+            # The catalog report is still useful; say why there is no suggestion.
+            print(f"{PROG}: no suggestion: {exc}", file=sys.stderr)
+
     if args.format == "json":
-        sys.stdout.write(render_json(analysis, explained))
+        sys.stdout.write(render_json(analysis, explained, suggestion, provider_name))
     else:
-        sys.stdout.write(render_text(analysis, explained, top=max(args.top, 0)))
+        sys.stdout.write(render_text(analysis, explained, top=max(args.top, 0), suggestion=suggestion,
+                                     provider=provider_name))
     return EXIT_OK if analysis.root_cause else EXIT_NO_FAILURE

@@ -9,6 +9,7 @@ from typing import Any
 from . import __version__
 from .analysis import Analysis, Finding
 from .matcher import Explained, MatchResult
+from .suggest.evidence import Checked
 
 STATUS_EXPLAINED = "explained"  # a root cause was found and a catalog entry matches it
 STATUS_UNEXPLAINED = "unexplained"  # a root cause was found but no entry matches
@@ -64,7 +65,24 @@ def _finding_dict(item: Explained) -> dict[str, Any]:
     }
 
 
-def to_dict(analysis: Analysis, explained: list[Explained]) -> dict[str, Any]:
+def _suggestion_dict(checked: Checked, provider: str) -> dict[str, Any]:
+    return {
+        "provider": provider,
+        **checked.suggestion.to_dict(),
+        "confidence": checked.confidence,
+        "provider_confidence": checked.suggestion.confidence,
+        "grounded": checked.grounded,
+        "supported_evidence": checked.supported,
+        "unsupported_evidence": checked.unsupported,
+    }
+
+
+def to_dict(
+    analysis: Analysis,
+    explained: list[Explained],
+    suggestion: Checked | None = None,
+    provider: str = "",
+) -> dict[str, Any]:
     return {
         "tool": "spark-explain",
         "version": __version__,
@@ -72,12 +90,15 @@ def to_dict(analysis: Analysis, explained: list[Explained]) -> dict[str, Any]:
         "sources": analysis.sources,
         "lines": analysis.line_count,
         "root_cause": _finding_dict(explained[0]) if explained else None,
+        "suggestion": _suggestion_dict(suggestion, provider) if suggestion else None,
         "other_findings": [_finding_dict(item) for item in explained[1:]],
     }
 
 
-def render_json(analysis: Analysis, explained: list[Explained]) -> str:
-    return json.dumps(to_dict(analysis, explained), indent=2, ensure_ascii=False) + "\n"
+def render_json(
+    analysis: Analysis, explained: list[Explained], suggestion: Checked | None = None, provider: str = ""
+) -> str:
+    return json.dumps(to_dict(analysis, explained, suggestion, provider), indent=2, ensure_ascii=False) + "\n"
 
 
 # --- text -------------------------------------------------------------------
@@ -121,7 +142,37 @@ def _known_issue(match: MatchResult, width: int) -> list[str]:
     return out
 
 
-def render_text(analysis: Analysis, explained: list[Explained], width: int = 88, top: int = 5) -> str:
+def _suggestion(checked: Checked, provider: str, width: int) -> list[str]:
+    s = checked.suggestion
+    out = [
+        f"AI SUGGESTION  ({provider} provider, confidence: {checked.confidence})",
+        "  Not from the catalog: check it before acting.",
+        "",
+    ]
+    out += _wrap(s.summary, "  ", width)
+    out += [""] + _wrap(s.cause, "  ", width)
+    out += ["", "  What to try"]
+    for n, fix in enumerate(s.fixes, 1):
+        out += _wrap(fix, "       ", width, first=f"    {n}. ")
+    if checked.supported:
+        out += ["", "  Evidence from the log"] + [f"    > {q}" for q in checked.supported]
+    if not checked.grounded:
+        out += [""] + _wrap(
+            "None of the quoted evidence appears in the log, so treat this suggestion as a guess.", "  ", width
+        )
+    elif checked.unsupported:
+        out += ["", "  Quotes not found in the log (ignored)"] + [f"    > {q}" for q in checked.unsupported]
+    return out
+
+
+def render_text(
+    analysis: Analysis,
+    explained: list[Explained],
+    width: int = 88,
+    top: int = 5,
+    suggestion: Checked | None = None,
+    provider: str = "",
+) -> str:
     lines = [_header(analysis), ""]
     if not explained:
         lines.append("No failure found: no exceptions, container kills or stage failures in the log.")
@@ -153,6 +204,9 @@ def render_text(analysis: Analysis, explained: list[Explained], width: int = 88,
             width,
             first="UNKNOWN  ",
         )
+
+    if suggestion is not None:
+        lines += [""] + _suggestion(suggestion, provider, width)
 
     others = explained[1 : 1 + top]
     if others:
