@@ -92,6 +92,12 @@ def _block_lines(analysis: Analysis, by_key: dict[tuple[str, int], Line], max_fr
     return picked
 
 
+def root_cause_lines(analysis: Analysis, max_frames: int = MAX_FRAMES) -> list[Line]:
+    """The lines of the root cause's exception chain, with long runs of frames cut."""
+    by_key = {(line.source, line.number): line for line in analysis.lines}
+    return _block_lines(analysis, by_key, max_frames)
+
+
 def build_excerpt(
     analysis: Analysis,
     redactor: Redactor | None = None,

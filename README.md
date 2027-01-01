@@ -141,6 +141,14 @@ can point fixes at your own runbooks. Check them with:
 spark-explain catalog check --catalog ./our-catalog --extra-only
 ```
 
+To start an entry for a failure the catalog does not know yet, draft one from its log.
+The match rules and a redacted example are filled in; you write the explanation and
+fixes:
+
+```bash
+spark-explain catalog new driver.log -o ./our-catalog/ --catalog ./our-catalog
+```
+
 Entries that would help everyone are very welcome upstream; see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 

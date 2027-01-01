@@ -10,15 +10,16 @@ from pathlib import Path
 
 from . import __version__
 from .analysis import Analysis, analyze
-from .catalog import CatalogError, load_catalog, load_folder
+from .catalog import CATEGORIES, ID_PATTERN, CatalogError, load_catalog, load_folder
 from .config import ConfigError, load_config
+from .draft import DraftError, draft_entry
 from .excerpt import build_excerpt
 from .ingest import read_inputs
 from .matcher import explain
 from .report import render_json, render_text
 from .report_markdown import render_markdown
 from .redact import Redactor
-from .selftest import FAILED, SKIPPED, check_catalog
+from .selftest import FAILED, OK, SKIPPED, check_catalog
 from .suggest import ProviderError, build_request
 from .suggest.evidence import Checked, check_evidence
 from .suggest.plugins import get_provider
@@ -89,7 +90,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.epilog = (
         "exit status: 0 a failure was found (explained or not), 1 usage or read error, "
         "2 no failure found in the logs. "
-        "Run 'spark-explain catalog check' to test catalog entries."
+        "Run 'spark-explain catalog check' to test catalog entries, "
+        "'spark-explain catalog new LOG' to draft one."
     )
     return parser
 
@@ -120,11 +122,29 @@ def build_catalog_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="check only the entries from --catalog folders (they are still matched against the whole catalog)",
     )
+    new = sub.add_parser(
+        "new",
+        help="draft an entry for the root cause of a log, to fill in and add to a catalog folder",
+        description="Draft a catalog entry from a log: match rules, a guessed category and a redacted example. "
+        "The title, explanation, causes and fixes are left for you to write.",
+    )
+    new.add_argument("logs", nargs="*", metavar="LOG", help="log files or folders; '-' or nothing for standard input")
+    new.add_argument("--id", help="entry id (default: the next free SPK-TEAM-NNN)")
+    new.add_argument("--category", choices=CATEGORIES, help="entry category (default: a guess)")
+    new.add_argument(
+        "-o",
+        "--output",
+        metavar="PATH",
+        help="write the entry to this file, or to <id>.yaml in this folder (default: standard output)",
+    )
+    _add_catalog_option(new)
     return parser
 
 
 def catalog_main(argv: list[str]) -> int:
     args = build_catalog_parser().parse_args(argv)
+    if args.command == "new":
+        return new_entry_main(args)
     dirs = catalog_dirs(args.catalog)
     try:
         catalog = load_catalog(dirs)
@@ -140,6 +160,64 @@ def catalog_main(argv: list[str]) -> int:
     skipped = sum(r.outcome == SKIPPED for r in results)
     print(f"{len(results)} entries: {len(results) - failed - skipped} ok, {failed} failed, {skipped} without an example")
     return EXIT_ERROR if failed else EXIT_OK
+
+
+def new_entry_main(args: argparse.Namespace) -> int:
+    if args.id is not None and not ID_PATTERN.match(args.id):
+        print(f"{PROG}: error: id {args.id!r} must look like SPK-TEAM-001", file=sys.stderr)
+        return EXIT_ERROR
+    try:
+        logs = read_inputs(check_inputs(args.logs))
+        catalog = load_catalog(catalog_dirs(args.catalog))
+        redactor = Redactor(load_config().redact_patterns)
+    except UsageError as exc:
+        print(f"{PROG}: error: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    except OSError as exc:
+        print(f"{PROG}: error: cannot read {exc.filename or 'input'}: {exc.strerror or exc}", file=sys.stderr)
+        return EXIT_ERROR
+    except CatalogError as exc:
+        print(f"{PROG}: error: bad catalog entry: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    except (ConfigError, ValueError) as exc:
+        print(f"{PROG}: error: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    analysis = analyze(logs)
+    explained = explain(analysis, catalog, limit=1)
+    best = explained[0].best if explained else None
+    try:
+        draft = draft_entry(
+            analysis, catalog, best.entry if best else None, entry_id=args.id, category=args.category,
+            redactor=redactor,
+        )
+    except DraftError as exc:
+        print(f"{PROG}: {exc}", file=sys.stderr)
+        return EXIT_NO_FAILURE
+    except CatalogError as exc:  # a bug in the draft, not in the user's input
+        print(f"{PROG}: error: could not draft a valid entry: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+
+    if args.output:
+        target = Path(args.output)
+        if target.is_dir():
+            target = target / f"{draft.entry_id}.yaml"
+        if target.exists():
+            print(f"{PROG}: error: {target} already exists", file=sys.stderr)
+            return EXIT_ERROR
+        target.write_text(draft.text, encoding="utf-8")
+        print(f"{PROG}: wrote {target}", file=sys.stderr)
+    else:
+        sys.stdout.write(draft.text)
+    if draft.already is not None:
+        print(
+            f"{PROG}: note: {draft.already.id} ({draft.already.title}) already explains this failure",
+            file=sys.stderr,
+        )
+    if draft.check.outcome == OK:
+        print(f"{PROG}: the draft explains its own example", file=sys.stderr)
+    else:
+        print(f"{PROG}: warning: {draft.check.problem}; adjust the match rules", file=sys.stderr)
+    return EXIT_OK
 
 
 def check_inputs(logs: list[str]) -> list[str]:

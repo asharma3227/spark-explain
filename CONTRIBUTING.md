@@ -6,6 +6,17 @@ in a second.
 
 ## Adding a catalog entry
 
+The quickest start is a draft made from the log itself:
+
+```bash
+spark-explain catalog new driver.log --id SPK-SHF-004 -o src/spark_explain/catalog/entries/
+```
+
+It fills in the match rules, a guessed category and a redacted example, and leaves the
+title, explanation, causes and fixes as TODO. Check everything it wrote - the rules are a
+starting point, and redaction only catches the usual suspects - then work through the
+steps below.
+
 1. Pick an id: `SPK-<AREA>-<NNN>`, using an existing area (`MEM`, `SHF`, `BRD`, `SER`,
    `SQL`, `ENV`) or a new short one, and the next free number. Name the file after the id:
    `src/spark_explain/catalog/entries/SPK-SHF-004.yaml`.
