@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import javatrace, pytrace
+from . import errorclass, javatrace, pytrace
 from .ingest import Line
 from .model import ExceptionRecord
 
@@ -13,4 +13,6 @@ def find_exceptions(lines: list[Line]) -> list[ExceptionRecord]:
     python = pytrace.parse(lines)
     pytrace.unwrap_python_exceptions(java)
     pytrace.unwrap_python_exceptions(python)
-    return pytrace.link(python, java)
+    records = pytrace.link(python, java)
+    errorclass.annotate(records)
+    return records
