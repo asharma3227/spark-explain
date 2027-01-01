@@ -1,0 +1,29 @@
+id: SPK-MEM-006
+title: A row, block or shuffle frame went over the 2 GB limit
+category: memory
+match:
+  message:
+    - 'Cannot grow BufferHolder by size \d+ because the size after growing exceeds size limitation'
+    - 'Size exceeds Integer\.MAX_VALUE'
+    - 'Too large frame: \d+'
+explanation: >
+  Spark stores a single row, a cached block and a shuffle frame in a Java
+  array, which cannot be larger than 2 GB. One of them grew past that limit.
+  The usual reason is a single very large value (an array built by
+  collect_list, a huge string or binary column) or a partition that is far
+  too large.
+causes:
+  - collect_list, collect_set or array functions building one enormous array per group.
+  - Very few, very large partitions, so a cached or shuffled block is over 2 GB.
+  - A skewed key sending a large share of the data to one partition.
+fixes:
+  - Use more partitions (repartition, or raise spark.sql.shuffle.partitions) so no block comes near 2 GB.
+  - Avoid building huge arrays per row; aggregate further, or keep the data in rows instead of one array.
+  - Fix skewed keys (salting, spark.sql.adaptive.skewJoin.enabled) so one partition does not get most of the data.
+docs:
+  - https://spark.apache.org/docs/latest/sql-performance-tuning.html
+  - https://spark.apache.org/docs/latest/tuning.html#level-of-parallelism
+example: |
+  24/01/15 18:21:07 ERROR Executor: Exception in task 2.0 in stage 9.0 (TID 77)
+  java.lang.IllegalArgumentException: Cannot grow BufferHolder by size 1480 because the size after growing exceeds size limitation 2147483632
+  	at org.apache.spark.sql.catalyst.expressions.codegen.BufferHolder.grow(BufferHolder.java:67)

@@ -1,0 +1,29 @@
+id: SPK-MEM-005
+title: Result sent to the driver is larger than spark.driver.maxResultSize
+category: memory
+match:
+  message: 'Total size of serialized results of \d+ tasks .* is bigger than (?:spark\.driver\.)?maxResultSize'
+extract:
+  - 'Total size of serialized results of (?P<tasks>\d+) tasks \((?P<size>[^)]+)\) is bigger than (?:spark\.driver\.)?maxResultSize \((?P<limit>[^)]+)\)'
+explanation: >
+  An action sent the results of {tasks} tasks, {size} in total, back to the
+  driver, more than the {limit} allowed by spark.driver.maxResultSize. The
+  limit protects the driver from running out of memory; raising it only helps
+  if the driver really can hold the result.
+causes:
+  - collect(), toPandas() or take() on a large DataFrame.
+  - A broadcast join whose small side is not small, since the driver collects it first.
+  - Many partitions each returning a little data (accumulators, task results), adding up.
+fixes:
+  - Write large results to storage instead of collecting them, or collect an aggregate or a limited sample.
+  - If a broadcast join is the cause, lower spark.sql.autoBroadcastJoinThreshold or remove the broadcast hint.
+  - If the driver has enough memory for the result, raise spark.driver.maxResultSize (and spark.driver.memory with it); 0 means unlimited and is risky.
+docs:
+  - https://spark.apache.org/docs/latest/configuration.html#application-properties
+example: |
+  Traceback (most recent call last):
+    File "/app/jobs/export.py", line 18, in <module>
+      pdf = df.toPandas()
+  py4j.protocol.Py4JJavaError: An error occurred while calling o112.collectToPython.
+  : org.apache.spark.SparkException: Job aborted due to stage failure: Total size of serialized results of 39 tasks (1026.3 MiB) is bigger than spark.driver.maxResultSize (1024.0 MiB)
+  	at org.apache.spark.scheduler.DAGScheduler.failJobAndIndependentStages(DAGScheduler.scala:2672)

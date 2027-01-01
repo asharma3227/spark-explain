@@ -1,0 +1,27 @@
+id: SPK-MEM-004
+title: Executor killed with exit code 137 (out of memory)
+category: memory
+match:
+  message:
+    - '(?i)exit(?:ed)?(?: with)?(?: a)?(?: non-zero)? (?:exit )?(?:code|status)[:=]?\s*137\b'
+explanation: >
+  Exit code 137 means the process was killed with SIGKILL. On Kubernetes
+  and in Docker this is almost always the kernel OOM killer: the container
+  used more memory than its limit, which is the executor heap plus the memory
+  overhead. Nothing is logged by Spark itself because the process is killed
+  outright.
+causes:
+  - Memory outside the JVM heap (Python workers, Arrow buffers, off-heap memory) is larger than spark.executor.memoryOverhead allows for.
+  - The pod's memory limit is smaller than spark.executor.memory plus the overhead, or other processes in the pod use memory.
+  - A node under memory pressure evicting pods, or an operator killing the pod.
+fixes:
+  - Raise spark.executor.memoryOverhead (or spark.kubernetes.memoryOverheadFactor / spark.executor.memoryOverheadFactor).
+  - For PySpark, cap Python memory with spark.executor.pyspark.memory and keep pandas UDF batches small.
+  - Check the pod events (kubectl describe pod) for OOMKilled, and make sure the pod limit matches what Spark requests.
+  - Lower spark.executor.cores so fewer tasks share the container's memory.
+docs:
+  - https://spark.apache.org/docs/latest/running-on-kubernetes.html
+  - https://spark.apache.org/docs/latest/configuration.html#application-properties
+example: |
+  24/01/15 16:40:12 ERROR TaskSchedulerImpl: Lost executor 3 on 10.42.1.17: The executor with id 3 exited with exit code 137(SIGKILL, possible container OOM).
+  24/01/15 16:40:12 WARN TaskSetManager: Lost task 8.0 in stage 4.0 (TID 61) (10.42.1.17 executor 3): ExecutorLostFailure (executor 3 exited caused by one of the running tasks) Reason: The executor with id 3 exited with exit code 137(SIGKILL, possible container OOM).

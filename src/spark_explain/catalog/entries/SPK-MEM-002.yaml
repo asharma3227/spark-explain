@@ -1,0 +1,29 @@
+id: SPK-MEM-002
+title: JVM spent almost all its time in garbage collection
+category: memory
+match:
+  exception: java.lang.OutOfMemoryError
+  message: 'GC overhead limit exceeded'
+explanation: >
+  The JVM gave up because it was spending more than 98% of its time in
+  garbage collection while freeing less than 2% of the heap. The heap is
+  effectively full of live objects: the task holds too much data at once, or
+  the executor runs too many tasks for the memory it has.
+causes:
+  - Skewed partitions or too few shuffle partitions, so single tasks hold very large amounts of data.
+  - Many concurrent tasks per executor (spark.executor.cores) sharing a heap that is too small.
+  - Large cached datasets or broadcast tables taking most of the heap.
+  - Row-by-row code that builds big in-memory collections (collect_list, groupByKey, Python UDF batches).
+fixes:
+  - Check the failed stage in the Spark UI for one task with much more input than the median; fix the skew or raise spark.sql.shuffle.partitions.
+  - Raise spark.executor.memory, or lower spark.executor.cores so fewer tasks share each heap.
+  - Unpersist cached DataFrames you no longer need, and keep broadcast tables small (spark.sql.autoBroadcastJoinThreshold).
+  - Prefer built-in aggregate functions over groupByKey or collect_list of whole groups.
+docs:
+  - https://spark.apache.org/docs/latest/tuning.html#garbage-collection-tuning
+  - https://spark.apache.org/docs/latest/tuning.html#memory-management-overview
+example: |
+  24/01/15 14:02:11 ERROR Executor: Exception in task 12.0 in stage 7.0 (TID 410)
+  java.lang.OutOfMemoryError: GC overhead limit exceeded
+  	at java.base/java.util.HashMap.resize(HashMap.java:702)
+  	at org.apache.spark.util.collection.ExternalAppendOnlyMap.insertAll(ExternalAppendOnlyMap.scala:158)
