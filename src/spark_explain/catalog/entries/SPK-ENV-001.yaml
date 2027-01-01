@@ -1,0 +1,33 @@
+id: SPK-ENV-001
+title: Class not found on the driver or executors
+category: dependency
+match:
+  exception:
+    - java.lang.ClassNotFoundException
+    - java.lang.NoClassDefFoundError
+extract:
+  - '^(?:Could not initialize class )?(?P<cls>[\w$./]+)'
+explanation: >
+  The JVM could not load the class {cls|named in the error}. The jar that
+  contains it is not on the classpath of the process that needed it, or it
+  was built for a different Scala or Spark version. "Could not initialize
+  class" is different: the class was found but its static initialiser failed
+  earlier, so look for an ExceptionInInitializerError above.
+causes:
+  - The library was not passed to the job (--jars, --packages or spark.jars.packages), or only reached the driver.
+  - The artifact was built for another Scala version (_2.12 versus _2.13) or Spark version.
+  - A dependency marked "provided" in the build that the cluster does not actually provide.
+  - A data source package that is not installed, such as Delta, Avro or a JDBC driver.
+fixes:
+  - Add the dependency with --packages group:artifact_<scala version>:<version> (or spark.jars.packages), or ship the jar with --jars so executors get it too.
+  - Match the Scala and Spark versions of every library to the cluster (spark-submit --version shows both).
+  - Build an assembly (fat) jar that bundles your dependencies, shading the ones that clash with Spark's.
+  - For "Could not initialize class", find the first ExceptionInInitializerError in the executor log and fix that error.
+docs:
+  - https://spark.apache.org/docs/latest/submitting-applications.html#advanced-dependency-management
+  - https://spark.apache.org/docs/latest/configuration.html#runtime-environment
+example: |
+  24/01/15 07:55:10 ERROR Executor: Exception in task 0.0 in stage 0.0 (TID 0)
+  java.lang.ClassNotFoundException: com.mysql.cj.jdbc.Driver
+  	at java.base/java.net.URLClassLoader.findClass(URLClassLoader.java:445)
+  	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:592)

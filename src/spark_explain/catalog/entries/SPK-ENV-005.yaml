@@ -1,0 +1,37 @@
+id: SPK-ENV-005
+title: Delta write conflicted with a concurrent transaction
+category: storage
+match:
+  exception:
+    - ConcurrentAppendException
+    - ConcurrentDeleteReadException
+    - ConcurrentDeleteDeleteException
+    - ConcurrentTransactionException
+    - MetadataChangedException
+    - ProtocolChangedException
+extract:
+  - '(?P<conflict>Concurrent\w+Exception|MetadataChangedException|ProtocolChangedException)'
+explanation: >
+  Another job committed to the same Delta table while this write was
+  running, and the two changes touched the same files or the table metadata
+  ({conflict|a write conflict}). Delta uses optimistic concurrency: the
+  losing transaction is rolled back without changing the table, so retrying
+  is safe, but the conflict will repeat if the jobs keep overlapping.
+causes:
+  - Two jobs (or a streaming query and a batch job) write to, update or merge into the same partitions at the same time.
+  - A MERGE, UPDATE or DELETE without a partition filter reads the whole table, so any concurrent append conflicts with it.
+  - A schema change or table property change (metadata) during another write.
+fixes:
+  - Add the partition column to the MERGE, UPDATE or DELETE condition so each job only reads the partitions it changes.
+  - Schedule writers to the same table so they do not overlap, or retry the failed write with a backoff.
+  - Partition the table (or use clustering) so concurrent jobs write to different files.
+docs:
+  - https://docs.delta.io/latest/concurrency-control.html
+example: |
+  Traceback (most recent call last):
+    File "/app/jobs/upsert_customers.py", line 61, in <module>
+      target.alias("t").merge(updates.alias("s"), "t.id = s.id").whenMatchedUpdateAll().execute()
+  py4j.protocol.Py4JJavaError: An error occurred while calling o301.execute.
+  : io.delta.exceptions.ConcurrentAppendException: Files were added to the root of the table by a concurrent update. Please try the operation again.
+  Conflicting commit: {"timestamp":1705356040000,"operation":"WRITE","operationParameters":{"mode":"Append"},"readVersion":41,"isolationLevel":"Serializable","isBlindAppend":true}
+  	at org.apache.spark.sql.delta.ConflictChecker.checkForAddedFilesThatShouldHaveBeenReadByCurrentTxn(ConflictChecker.scala:305)

@@ -1,0 +1,26 @@
+id: SPK-ENV-004
+title: Too many open files
+category: cluster
+match:
+  message: 'Too many open files'
+explanation: >
+  A process hit the operating system's limit on open file handles. Spark
+  keeps many files open at once during shuffles (one per map output being
+  read or written, plus spill files) and when reading many small input files,
+  so a low limit (often 1024) is reached quickly on busy executors.
+causes:
+  - The open files limit (ulimit -n, or the container's nofile limit) is low for the user running Spark.
+  - A shuffle with very many partitions, or many concurrent tasks per executor, each holding files open.
+  - Reading thousands of small files, or code in a UDF that opens files or connections without closing them.
+fixes:
+  - Raise the nofile limit for the Spark user (limits.conf, systemd LimitNOFILE, the YARN NodeManager service, or the container runtime) to 65536 or more.
+  - Reduce the number of shuffle partitions or concurrent tasks per executor if they are much higher than needed.
+  - Compact small input files, and make sure UDFs close the files and connections they open.
+docs:
+  - https://spark.apache.org/docs/latest/configuration.html#shuffle-behavior
+  - https://spark.apache.org/docs/latest/tuning.html#level-of-parallelism
+example: |
+  24/01/15 21:14:09 ERROR Executor: Exception in task 112.0 in stage 14.0 (TID 9021)
+  java.io.FileNotFoundException: /mnt/yarn/usercache/hadoop/appcache/application_1705300000000_0042/blockmgr-5b1c/2a/shuffle_7_112_0.data (Too many open files)
+  	at java.base/java.io.FileOutputStream.open0(Native Method)
+  	at org.apache.spark.storage.DiskBlockObjectWriter.initialize(DiskBlockObjectWriter.scala:136)

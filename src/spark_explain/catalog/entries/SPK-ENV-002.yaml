@@ -1,0 +1,30 @@
+id: SPK-ENV-002
+title: Library version conflict (method or field missing at runtime)
+category: dependency
+match:
+  exception:
+    - java.lang.NoSuchMethodError
+    - java.lang.NoSuchFieldError
+    - java.lang.AbstractMethodError
+    - java.lang.IncompatibleClassChangeError
+explanation: >
+  Code was compiled against one version of a library but a different version
+  was loaded at runtime, and the method or field it calls does not exist
+  there. With Spark this is nearly always two versions of the same library on
+  the classpath - yours and the one Spark or the platform ships - or a jar
+  built for another Spark or Scala version.
+causes:
+  - Your job bundles a different version of a library that Spark also uses (Guava, Jackson, Netty, protobuf, commons-*), and Spark's copy wins.
+  - A connector or library built for a different Spark or Scala version.
+  - Two jars on --jars that contain different versions of the same classes.
+fixes:
+  - Look at the class in the error and find every jar that provides it (mvn dependency:tree, sbt dependencyTree or gradle dependencies).
+  - Use the library versions that match the cluster's Spark, or shade (relocate) your copy in the assembly jar.
+  - As a last resort, try spark.driver.userClassPathFirst and spark.executor.userClassPathFirst, which prefer your jars but can break other things.
+docs:
+  - https://spark.apache.org/docs/latest/submitting-applications.html#bundling-your-applications-dependencies
+  - https://spark.apache.org/docs/latest/configuration.html#runtime-environment
+example: |
+  Exception in thread "main" java.lang.NoSuchMethodError: 'com.fasterxml.jackson.databind.JsonNode com.fasterxml.jackson.databind.ObjectMapper.readTree(java.lang.String)'
+  	at com.example.etl.ConfigLoader.load(ConfigLoader.scala:22)
+  	at com.example.etl.Main$.main(Main.scala:14)
