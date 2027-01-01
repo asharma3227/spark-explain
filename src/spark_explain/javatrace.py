@@ -67,9 +67,13 @@ def _next_non_blank(lines: list[Line], j: int) -> int:
 
 def _in_python_traceback(lines: list[Line], i: int) -> bool:
     """True when line ``i`` ends a Python traceback rather than starting a Java trace."""
-    for k in (i - 1, i - 2):
-        if k >= 0 and _PY_FRAME.match(lines[k].text):
+    # Walk back over the indented source and caret lines under the last frame.
+    for k in range(i - 1, max(i - 7, -1), -1):
+        text = lines[k].text
+        if _PY_FRAME.match(text):
             return True
+        if not text.strip() or not text[0].isspace():
+            return False
     return False
 
 
