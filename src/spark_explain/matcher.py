@@ -141,7 +141,9 @@ class Matcher:
         for depth in range(len(chain) - 1, -1, -1):  # deepest first
             record = chain[depth]
             if _record_matches(entry, record):
-                return MatchResult(entry, finding, record, depth, self._extract(entry, [record.message, finding.message]))
+                # the matched exception first, then the rest of its chain, then the log
+                texts = [record.message] + [r.message for r in reversed(chain) if r is not record]
+                return MatchResult(entry, finding, record, depth, self._extract(entry, texts))
         return None
 
     def explain(self, finding: Finding) -> Explained:

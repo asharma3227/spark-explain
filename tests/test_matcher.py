@@ -124,3 +124,21 @@ def test_placeholder_fallback_text_is_used_when_the_log_lacks_the_value(fixture_
     })
     best = explain(analyze(read_inputs([fixture_path("yarn_memory_kill.log")])), cat)[0].best
     assert best.explanation == "Limit 12 GB; overhead the default overhead."
+
+
+def test_values_come_from_the_chain_before_the_rest_of_the_log():
+    text = (
+        "24/01/15 10:00:00 INFO FileSourceStrategy: Pushed Filters for s3a://other-bucket/logs\n"
+        "java.nio.file.AccessDeniedException: s3a://acme-raw/orders: getFileStatus on s3a://acme-raw/orders\n"
+        "\tat org.apache.hadoop.fs.s3a.S3AUtils.translateException(S3AUtils.java:255)\n"
+        "Caused by: com.amazonaws.services.s3.model.AmazonS3Exception: Forbidden (Service: Amazon S3; Status Code: 403)\n"
+        "\tat com.amazonaws.http.AmazonHttpClient.handleErrorResponse(AmazonHttpClient.java:1879)\n"
+    )
+    cat = catalog({
+        "id": "SPK-TST-001",
+        "match": {"exception": "AmazonS3Exception", "message": "Status Code: 403"},
+        "extract": ["(?P<path>s3a?://[^\\s:]+)"],
+        "explanation": "Denied on {path}.",
+    })
+    (ex,) = explain(analysis_of(text), cat)
+    assert ex.best.explanation == "Denied on s3a://acme-raw/orders."
