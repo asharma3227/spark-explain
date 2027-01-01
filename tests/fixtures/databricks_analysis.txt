@@ -1,0 +1,29 @@
+---------------------------------------------------------------------------
+AnalysisException                         Traceback (most recent call last)
+File <command-1187203374921771>:3
+      1 from pyspark.sql import functions as F
+      2 orders = spark.read.table("sales.orders")
+----> 3 display(orders.groupBy("region").agg(F.sum("amount")))
+
+File /databricks/spark/python/pyspark/instrumentation_utils.py:47, in _wrap_function.<locals>.wrapper(*args, **kwargs)
+     45 start = time.perf_counter()
+     46 try:
+---> 47     res = func(*args, **kwargs)
+     48     logger.log_success(
+     49         module_name, class_name, function_name, time.perf_counter() - start, signature
+     50     )
+     51     return res
+
+File /databricks/spark/python/pyspark/errors/exceptions/captured.py:230, in capture_sql_exception.<locals>.deco(*a, **kw)
+    226 converted = convert_exception(e.java_exception)
+    227 if not isinstance(converted, UnknownException):
+    228     # Hide where the exception came from that shows a non-Pythonic
+    229     # JVM exception message.
+--> 230     raise converted from None
+    231 else:
+    232     raise
+
+AnalysisException: [UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name `amount` cannot be resolved. Did you mean one of the following? [`amt`, `region`, `order_id`, `day`]. SQLSTATE: 42703;
+'Aggregate ['region], ['region, sum('amount) AS sum(amount)#412]
++- SubqueryAlias spark_catalog.sales.orders
+   +- Relation spark_catalog.sales.orders[order_id#401,region#402,amt#403,day#404] parquet

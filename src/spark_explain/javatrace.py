@@ -34,6 +34,7 @@ _FRAME = re.compile(r"^\s*at\s+(?P<frame>[^\s(]+\(.*)$")
 _MORE = re.compile(r"^\s*\.\.\.\s*\d+\s+(?:more|common frames omitted)\s*$")
 _DRIVER_STACKTRACE = re.compile(r"^\s*Driver stacktrace:\s*$")
 _PY_FRAME = re.compile(r'^\s*File (?:"[^"]*", line \d+|<[^>]+>:\d+|/\S+:\d+)')
+_IPY_SOURCE = re.compile(r"^(?:-*>|\s)\s*\d+(?:\s|$)")  # a numbered source line in a notebook traceback
 _THROWABLE = re.compile(r"(?:Exception|Error|Throwable)$")
 
 # A task failure quoted inside a job-abort message.
@@ -72,6 +73,11 @@ def _next_non_blank(lines: list[Line], j: int) -> int:
 
 def _in_python_traceback(lines: list[Line], i: int) -> bool:
     """True when line ``i`` ends a Python traceback rather than starting a Java trace."""
+    if i >= 2 and not lines[i - 1].text.strip():
+        # Notebooks (IPython) leave a blank line between the last frame's
+        # numbered source lines and the exception line.
+        prev = lines[i - 2]
+        return prev.level is None and bool(_IPY_SOURCE.match(prev.text))
     # Walk back over the source and caret lines under the last frame. They are
     # indented, except in logs that strip indentation (Airflow relays do).
     for k in range(i - 1, max(i - 5, -1), -1):
