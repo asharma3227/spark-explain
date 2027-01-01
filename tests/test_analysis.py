@@ -89,3 +89,18 @@ def test_normalize_ignores_ids_and_numbers():
         "Lost task 7.0 in stage 9.0 (TID 120) (10.0.1.9 executor 11)"
     )
     assert normalize("block 0x1f3a of 9b1c4a2e-5d0f-4a51-9d1e-0c2d9f6b7a10") == "block N of N"
+
+
+def test_a_bare_cause_does_not_hide_the_message_above_it():
+    root = analyze_text(
+        "org.apache.spark.SparkException: Could not execute broadcast in 300 secs.\n"
+        "\tat a.B.c(B.scala:1)\n"
+        "Caused by: java.util.concurrent.TimeoutException\n"
+        "\tat a.B.d(B.scala:2)\n"
+    ).root_cause
+    assert root.title == "org.apache.spark.SparkException: Could not execute broadcast in 300 secs."
+
+
+def test_a_bare_exception_alone_is_still_reported():
+    root = analyze_text("java.lang.NullPointerException\n\tat a.B.c(B.java:1)\n").root_cause
+    assert root.title == "java.lang.NullPointerException"

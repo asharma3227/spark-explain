@@ -80,10 +80,18 @@ def is_noise(record: ExceptionRecord) -> bool:
 
 
 def cause_of(top: ExceptionRecord) -> ExceptionRecord:
-    """The member of a chain that best explains it: the deepest one that is not a wrapper."""
+    """The member of a chain that best explains it.
+
+    That is the deepest member that is not a wrapper, except that a bare
+    cause with no message (``Caused by: java.util.concurrent.TimeoutException``)
+    says less than the exception above it that explains what timed out.
+    """
     chain = top.chain()
     specific = [r for r in chain if not is_wrapper(r)]
-    return specific[-1] if specific else chain[-1]
+    if not specific:
+        return chain[-1]
+    with_message = [r for r in specific if r.first_line]
+    return with_message[-1] if with_message else specific[-1]
 
 
 @dataclass
