@@ -1,13 +1,139 @@
 # spark-explain
 
-Explain why a Spark or PySpark job failed. Point it at the job's log and it finds the
-root cause among thousands of stack-trace lines, says what it means, and suggests fixes.
+Explain why a Spark or PySpark job failed.
 
-Work in progress: the first release is being built.
+A failed Spark job leaves thousands of log lines behind: retried tasks, the same stack
+trace four times, a `Py4JJavaError` wrapping a `SparkException` wrapping the real error,
+and shutdown noise after it. `spark-explain` reads the log, finds the root cause, and
+explains it with a catalog of known failures written in plain YAML that anyone can add to.
 
-```bash
-pip install -e .
-spark-explain driver.log
+```text
+$ spark-explain yarn_memory_kill.log
+spark-explain 0.1.0: yarn_memory_kill.log, 11 lines
+
+ROOT CAUSE
+  Container killed for exceeding its physical memory limit: 12.1 GB of 12 GB used
+  at yarn_memory_kill.log:2, seen 4 times
+
+KNOWN ISSUE  SPK-MEM-003  Container killed by YARN for exceeding its memory limit  [memory]
+  YARN stopped an executor because the whole container used 12.1 GB of its 12 GB
+  physical memory limit. The container limit is the executor heap plus the memory
+  overhead; memory outside the heap (Python workers, Arrow and netty buffers, off-heap
+  memory, thread stacks) counts against the overhead, so this usually means the overhead
+  is too small, not the heap.
+
+  Likely causes
+    - PySpark, pandas UDFs or Arrow use memory outside the JVM heap, all charged to
+      spark.executor.memoryOverhead.
+    ...
+
+  What to try
+    1. Raise spark.executor.memoryOverhead (for example to 2g or 20-30% of
+       spark.executor.memory), or spark.executor.memoryOverheadFactor on Spark 3.3 and
+       later.
+    ...
 ```
 
-Licensed under the MIT License.
+## Install
+
+```bash
+pip install git+https://github.com/asharma3227/spark-explain
+```
+
+Python 3.10 or later. The only dependency is PyYAML.
+
+## Use
+
+```bash
+spark-explain driver.log                  # one log
+spark-explain driver.log executor-*.log   # several logs of one job, analysed together
+spark-explain logs/                       # a folder, read recursively (.gz files too)
+yarn logs -applicationId app_123 | spark-explain   # standard input
+spark-explain --format json driver.log    # machine-readable report
+```
+
+| Option | What it does |
+| --- | --- |
+| `-f, --format text\|json` | Report format. JSON has a stable shape with a `status` of `explained`, `unexplained` or `no_failure`. |
+| `--catalog DIR` | Add a folder of your own catalog entries (repeatable, or set `SPARK_EXPLAIN_CATALOG`). |
+| `--top N` | How many other findings to list after the root cause (default 5). |
+
+Exit status: `0` a failure was found (with or without a known explanation), `1` a usage
+or read error, `2` the logs show no failure.
+
+## What it understands
+
+- Spark's log4j layout and ISO-timestamp layouts (EMR, Kubernetes, log4j2), with colour
+  codes removed; driver logs, executor `stderr`, `yarn logs` output and notebook copies.
+- Java stack traces with `Caused by`, `... N more` and `Suppressed`, including the task
+  failure quoted inside a `Job aborted due to stage failure` message.
+- PySpark tracebacks: a `Py4JJavaError` is joined to the Java error it wraps, and the
+  worker traceback inside a `PythonException` becomes its cause, so the root cause is the
+  line in your UDF.
+- Spark error classes (`[UNRESOLVED_COLUMN.WITH_SUGGESTION]`) and SQLSTATE codes.
+- Failures without an exception: YARN memory kills, exit codes such as 137 and 143, lost
+  executors, heartbeat timeouts and stage aborts.
+
+### How the root cause is chosen
+
+Each exception chain is reduced to its deepest cause that is not a generic wrapper
+(`Job aborted`, `Py4JJavaError`, `ExecutionException`). Repeats of the same error are
+merged, ignoring task ids, hosts and numbers, and counted. Findings are then scored:
+specific errors beat wrappers, error classes beat plain messages, `ERROR` beats `WARN`,
+shutdown noise after the failure counts for little, and a container kill beats the job
+abort it caused.
+
+## The catalog
+
+Known failures live in [`src/spark_explain/catalog/entries`](src/spark_explain/catalog/entries),
+one YAML file each:
+
+```yaml
+id: SPK-SHF-003
+title: Local disk full while spilling or shuffling
+category: shuffle
+match:
+  message: 'No space left on device'
+explanation: >
+  An executor or the driver ran out of local disk space. ...
+causes:
+  - A large shuffle or spill, often from skewed keys or a cross join, ...
+fixes:
+  - Point spark.local.dir (SPARK_LOCAL_DIRS, or spark.kubernetes.local.dirs ...) at large volumes ...
+docs:
+  - https://spark.apache.org/docs/latest/configuration.html#application-properties
+example: |
+  java.io.IOException: No space left on device
+  	at java.base/java.io.FileOutputStream.writeBytes(Native Method)
+```
+
+Match rules can use an error class, an exception type, a message regex and a regex over
+the whole log; named groups in `extract` patterns fill `{placeholders}` in the text. Every
+entry carries an example log, and `spark-explain catalog check` verifies that each entry
+explains its own example ahead of every other entry.
+
+The 0.1 catalog covers:
+
+| Area | Entries |
+| --- | --- |
+| Memory | Java heap space, GC overhead limit, YARN container memory kills, exit code 137, `spark.driver.maxResultSize`, the 2 GB row/block limit |
+| Shuffle and joins | fetch failures, lost shuffle output, local disk full, broadcast timeouts, Kryo buffer overflow |
+| Schema and data | unresolved columns, ambiguous references, Delta schema mismatch, Spark 3 datetime parsing, ANSI cast errors |
+| Environment | missing classes, library version conflicts, S3 403, too many open files, Delta concurrent writes |
+
+### Your own entries
+
+Put entries for your platform in a folder and pass it with `--catalog` (or
+`SPARK_EXPLAIN_CATALOG`). An entry with the same id as a built-in one replaces it, so you
+can point fixes at your own runbooks. Check them with:
+
+```bash
+spark-explain catalog check --catalog ./our-catalog --extra-only
+```
+
+Entries that would help everyone are very welcome upstream; see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT
