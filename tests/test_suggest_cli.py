@@ -187,3 +187,36 @@ def test_broken_plugin_is_reported(monkeypatch, tmp_path):
     cfg.provider = "local"
     with pytest.raises(ProviderError, match="could not start provider 'local': no GPU"):
         plugins.get_provider(cfg)
+
+
+def test_dry_run_prints_the_request_and_sends_nothing(provider, fixture_path, capsys):
+    seen = provider()
+    assert main(["--dry-run", fixture_path("yarn_memory_kill.log")]) == 0
+    captured = capsys.readouterr()
+    assert not seen.exists()
+    doc = json.loads(captured.out)
+    assert set(doc) == {"instructions", "answer_schema", "root_cause", "known_issue", "excerpt"}
+    assert "ip-10-0-1-5" not in captured.out
+    assert captured.err.startswith("spark-explain: dry run - nothing was sent. ")
+    assert "of 11 lines would be sent; redacted: " in captured.err
+    assert "aws_host" in captured.err
+
+
+def test_dry_run_matches_what_is_sent(provider, fixture_path, capsys):
+    seen = provider()
+    main(["--dry-run", fixture_path("pyspark_udf_error.log")])
+    shown = json.loads(capsys.readouterr().out)
+    main(["--ai", fixture_path("pyspark_udf_error.log")])
+    assert json.loads(seen.read_text()) == shown
+
+
+def test_dry_run_without_a_failure(fixture_path, capsys):
+    assert main(["--dry-run", fixture_path("clean_run.log")]) == 2
+    assert "nothing to send" in capsys.readouterr().err
+
+
+def test_dry_run_needs_no_provider(fixture_path, capsys, tmp_path, monkeypatch):
+    monkeypatch.setenv("SPARK_EXPLAIN_CONFIG", str(tmp_path / "missing.yaml"))
+    monkeypatch.delenv("SPARK_EXPLAIN_SUGGEST_COMMAND", raising=False)
+    assert main(["--dry-run", fixture_path("executor_oom.log")]) == 0
+    assert json.loads(capsys.readouterr().out)["known_issue"]["id"] == "SPK-MEM-001"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -78,6 +79,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="ask for a suggestion when no catalog entry explains the root cause",
     )
     ai.add_argument("--ai-always", action="store_true", help="ask even when a catalog entry matches")
+    ai.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="print the exact request a provider would receive, and send nothing",
+    )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     parser.epilog = (
         "exit status: 0 a failure was found (explained or not), 1 usage or read error, "
@@ -145,6 +151,29 @@ def check_inputs(logs: list[str]) -> list[str]:
     return logs
 
 
+def dry_run(analysis, explained) -> int:
+    """Show what --ai would send: the request document, and a count of what was redacted."""
+    if analysis.root_cause is None:
+        print(f"{PROG}: no failure found, so there is nothing to send", file=sys.stderr)
+        return EXIT_NO_FAILURE
+    try:
+        config = load_config()
+        redactor = Redactor(config.redact_patterns)
+    except (ConfigError, ValueError) as exc:
+        print(f"{PROG}: error: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    excerpt = build_excerpt(analysis, redactor)
+    request = build_request(analysis, explained, excerpt, redactor)
+    sys.stdout.write(json.dumps(request.payload(), indent=2, ensure_ascii=False) + "\n")
+    hidden = ", ".join(f"{n} {name}" for name, n in sorted(excerpt.redactions.items())) or "nothing"
+    print(
+        f"{PROG}: dry run - nothing was sent. {len(excerpt)} of {analysis.line_count} lines "
+        f"would be sent; redacted: {hidden}.",
+        file=sys.stderr,
+    )
+    return EXIT_OK
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["catalog"]:  # a log file called "catalog" can be given as ./catalog
@@ -166,6 +195,9 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_ERROR
     analysis = analyze(logs)
     explained = explain(analysis, catalog, limit=max(args.top, 0) + 1)
+
+    if args.dry_run:
+        return dry_run(analysis, explained)
 
     suggestion: Checked | None = None
     provider_name = ""
