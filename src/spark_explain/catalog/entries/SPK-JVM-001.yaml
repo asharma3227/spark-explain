@@ -1,0 +1,29 @@
+id: SPK-JVM-001
+title: Stack overflow from a very deep query plan or lineage
+category: code
+match:
+  exception: java.lang.StackOverflowError
+explanation: >
+  A thread ran out of stack space because some code recursed deeper than
+  the JVM's thread stack allows. In Spark this is rarely your own
+  recursion: it is usually Spark walking a query plan or an RDD lineage
+  that has grown thousands of levels deep.
+causes:
+  - A loop that keeps adding to one DataFrame - withColumn in a loop, repeated union or join, or an iterative algorithm - so the plan or lineage grows with every iteration.
+  - Very large expressions, such as a CASE WHEN or an OR or IN chain with thousands of branches.
+  - Deeply nested schemas or data.
+  - A recursive function or UDF of your own without a working base case.
+fixes:
+  - Cut the lineage every few iterations with df.localCheckpoint(), or df.checkpoint() after setting a checkpoint directory.
+  - Add many columns in one select([...]) instead of calling withColumn in a loop, and union a list of DataFrames in one step.
+  - Replace very large CASE WHEN or IN expressions with a join to a small lookup table.
+  - As a stopgap, raise the thread stack size - spark.driver.extraJavaOptions=-Xss16m and spark.executor.extraJavaOptions=-Xss16m.
+docs:
+  - https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.localCheckpoint.html
+  - https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.withColumns.html
+example: |
+  Exception in thread "main" java.lang.StackOverflowError
+  	at org.apache.spark.sql.catalyst.trees.TreeNode.mapChildren(TreeNode.scala:679)
+  	at org.apache.spark.sql.catalyst.trees.TreeNode.transformDownWithPruning(TreeNode.scala:436)
+  	at org.apache.spark.sql.catalyst.trees.TreeNode.$anonfun$transformDownWithPruning$1(TreeNode.scala:436)
+  	at org.apache.spark.sql.catalyst.trees.TreeNode.mapChildren(TreeNode.scala:679)

@@ -1,0 +1,29 @@
+id: SPK-CLU-003
+title: Timed out waiting for a result (Futures timed out)
+category: cluster
+match:
+  message: '^Futures timed out after \['
+extract:
+  - 'Futures timed out after \[(?P<timeout>[^\]]+)\]'
+explanation: >
+  Spark waited {timeout|too long} for something to finish and gave up. The
+  error itself is generic; the frames under it say what Spark was waiting
+  for, and each wait has its own timeout setting.
+causes:
+  - ApplicationMaster.runDriver in the frames - in YARN cluster mode the driver did not create its SparkSession within spark.yarn.am.waitTime (100 s by default), because of slow work before the session is built or a session built with a hard-coded master such as local[*].
+  - BroadcastExchangeExec in the frames - a broadcast join took longer than spark.sql.broadcastTimeout (older Spark versions report a broadcast timeout this way).
+  - RpcTimeout, ask or askSync in the frames - the driver or an executor was too busy, often in long garbage collection pauses, to answer in time (spark.rpc.askTimeout, spark.network.timeout).
+fixes:
+  - In YARN cluster mode, create the SparkSession first in the driver program and remove any .master() call from the code; raise spark.yarn.am.waitTime only if the start-up work is really needed.
+  - For a broadcast, remove the broadcast hint or lower spark.sql.autoBroadcastJoinThreshold so Spark uses a sort-merge join, or cache the small side first.
+  - For RPC timeouts, look for GC pauses or an overloaded driver first; raise spark.network.timeout once the cause is known.
+docs:
+  - https://spark.apache.org/docs/latest/running-on-yarn.html#spark-properties
+  - https://spark.apache.org/docs/latest/configuration.html#networking
+example: |
+  24/01/15 05:00:41 ERROR ApplicationMaster: Uncaught exception: 
+  java.util.concurrent.TimeoutException: Futures timed out after [100000 milliseconds]
+  	at scala.concurrent.impl.Promise$DefaultPromise.ready(Promise.scala:259)
+  	at scala.concurrent.Await$.result(package.scala:220)
+  	at org.apache.spark.util.ThreadUtils$.awaitResult(ThreadUtils.scala:293)
+  	at org.apache.spark.deploy.yarn.ApplicationMaster.runDriver(ApplicationMaster.scala:504)

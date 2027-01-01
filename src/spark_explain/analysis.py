@@ -57,6 +57,7 @@ _NOISE_MESSAGES = re.compile(
 _SIGNAL_SCORES = {
     sig.CONTAINER_KILLED: 9.0,
     sig.HEARTBEAT_TIMEOUT: 6.0,
+    sig.NO_RESOURCES: 5.5,
     sig.EXECUTOR_LOST: 5.0,
     sig.STAGE_FAILURE: 1.0,
 }

@@ -25,8 +25,9 @@ EXECUTOR_LOST = "executor_lost"
 CONTAINER_KILLED = "container_killed"
 EXIT_CODE = "exit_code"
 HEARTBEAT_TIMEOUT = "heartbeat_timeout"
+NO_RESOURCES = "no_resources"
 
-KINDS = (STAGE_FAILURE, EXECUTOR_LOST, CONTAINER_KILLED, EXIT_CODE, HEARTBEAT_TIMEOUT)
+KINDS = (STAGE_FAILURE, EXECUTOR_LOST, CONTAINER_KILLED, EXIT_CODE, HEARTBEAT_TIMEOUT, NO_RESOURCES)
 
 _SIZE = r"[\d.]+\s?[KMGTP]?i?B"
 
@@ -64,6 +65,11 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
             r"(?:Executor heartbeat|[Hh]eartbeat) timed out after (?P<ms>\d+) ms"
             r"|with no recent heartbeats: (?P<ms2>\d+) ms exceeds timeout"
         ),
+    ),
+    (
+        # Logged every few seconds while the job waits for executors; the job never fails by itself.
+        NO_RESOURCES,
+        re.compile(r"Initial job has not accepted any resources"),
     ),
     (
         STAGE_FAILURE,
@@ -127,6 +133,8 @@ class Signal:
             return f"Executor {d['executor']} lost: {d.get('reason', '').strip()}".rstrip(": ")
         if self.kind == HEARTBEAT_TIMEOUT:
             return f"Executor heartbeat timed out after {int(d['ms']) // 1000} s"
+        if self.kind == NO_RESOURCES:
+            return "The job was never given an executor with enough free cores and memory to run a task"
         if self.kind == STAGE_FAILURE:
             if "task" in d:
                 return f"Task {d['task']} in stage {d['stage']} failed {d['attempts']} times"

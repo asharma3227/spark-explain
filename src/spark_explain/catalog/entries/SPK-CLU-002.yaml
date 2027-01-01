@@ -1,0 +1,33 @@
+id: SPK-CLU-002
+title: Executor removed after its heartbeats stopped
+category: cluster
+match:
+  message:
+    - '[Hh]eartbeat timed out after \d+ ms'
+    - 'with no recent heartbeats: \d+ ms exceeds timeout'
+extract:
+  - 'no recent heartbeats: (?P<ms>\d+) ms exceeds timeout (?P<timeout>\d+) ms'
+  - 'timed out after (?P<ms>\d+) ms'
+explanation: >
+  The driver did not hear from an executor for {ms|longer than the timeout}
+  ms and removed it, together with the tasks and shuffle files on it. The
+  timeout is spark.network.timeout ({timeout|120000} ms). An executor that
+  is still alive but stuck - usually in garbage collection - stops sending
+  heartbeats just like one that has died.
+causes:
+  - Long garbage collection pauses on the executor because its heap is nearly full.
+  - The executor process or its node went away - a spot or preemptible instance was reclaimed, or the node was decommissioned - so the heartbeats stopped.
+  - Network problems between the executor and the driver.
+  - The driver itself was too busy (in GC, or handling a very large number of tasks) to process heartbeats in time.
+fixes:
+  - Check the executor's GC time in the Spark UI and its log for OutOfMemoryError or long pauses; give executors more memory, fewer cores each, or the job more partitions.
+  - Check the node's events in the cluster manager for spot reclaims, preemption or decommissioning.
+  - Check the driver's memory and GC if many executors time out at once.
+  - Raising spark.network.timeout (keeping spark.executor.heartbeatInterval well below it) gives stuck executors more time; use it once the cause is known, not instead of fixing it.
+docs:
+  - https://spark.apache.org/docs/latest/configuration.html#networking
+  - https://spark.apache.org/docs/latest/tuning.html#garbage-collection-tuning
+example: |
+  24/01/15 04:41:07 WARN HeartbeatReceiver: Removing executor 7 with no recent heartbeats: 138219 ms exceeds timeout 120000 ms
+  24/01/15 04:41:07 ERROR YarnScheduler: Lost executor 7 on ip-10-0-4-21.ec2.internal: Executor heartbeat timed out after 138219 ms
+  24/01/15 04:41:07 WARN TaskSetManager: Lost task 88.0 in stage 12.0 (TID 4410) (ip-10-0-4-21.ec2.internal executor 7): ExecutorLostFailure (executor 7 exited caused by one of the running tasks) Reason: Executor heartbeat timed out after 138219 ms

@@ -1,0 +1,29 @@
+id: SPK-CLU-001
+title: Job never got any executors
+category: cluster
+match:
+  message: 'Initial job has not accepted any resources'
+explanation: >
+  The job has tasks to run, but no executor with enough free cores and
+  memory ever registered with the driver. Spark does not fail the job for
+  this; it keeps waiting and logging this warning until the job is killed
+  or times out.
+causes:
+  - Each executor asks for more memory or cores than any node can give - spark.executor.memory plus the memory overhead is above the largest container YARN allows (yarn.scheduler.maximum-allocation-mb) or the node size.
+  - The queue, pool or namespace is full - other applications hold all its resources, or its quota is smaller than one executor.
+  - On Kubernetes, the executor pods stay Pending (quota, node selectors, taints) or fail to start (image pull errors).
+  - On a standalone cluster, no workers are registered with the master, or other applications hold all the cores (spark.cores.max).
+  - Executors start but cannot connect back to the driver - a firewall, or spark.driver.host set to an address they cannot reach.
+fixes:
+  - Look at the application in the resource manager UI, or the Pending executor pods (kubectl describe pod), to see why no executors were started.
+  - Ask for executors that fit on one node - lower spark.executor.memory, spark.executor.memoryOverhead or spark.executor.cores.
+  - Run in a queue or pool with free capacity, or wait for the other applications to finish.
+  - If executors start and then exit, read their logs for connection errors to the driver, and check spark.driver.host, spark.driver.port and the firewall rules.
+docs:
+  - https://spark.apache.org/docs/latest/running-on-yarn.html
+  - https://spark.apache.org/docs/latest/running-on-kubernetes.html
+example: |
+  24/01/15 02:00:17 INFO YarnClientSchedulerBackend: Application application_1705280000000_0042 has started running.
+  24/01/15 02:00:33 WARN YarnScheduler: Initial job has not accepted any resources; check your cluster UI to ensure that workers are registered and have sufficient resources
+  24/01/15 02:00:48 WARN YarnScheduler: Initial job has not accepted any resources; check your cluster UI to ensure that workers are registered and have sufficient resources
+  24/01/15 02:01:03 WARN YarnScheduler: Initial job has not accepted any resources; check your cluster UI to ensure that workers are registered and have sufficient resources

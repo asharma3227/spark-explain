@@ -2,6 +2,7 @@ id: SPK-BRD-001
 title: Broadcast join timed out
 category: performance
 match:
+  exception: SparkException
   message: 'Could not execute broadcast in \d+ secs'
 extract:
   - 'Could not execute broadcast in (?P<seconds>\d+) secs'

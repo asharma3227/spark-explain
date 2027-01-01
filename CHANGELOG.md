@@ -9,6 +9,12 @@
 - Catalog entries for data problems: a Parquet column whose type differs from the schema
   being read, malformed CSV or JSON records in FAILFAST mode, NULLs written to NOT NULL
   columns, duplicate map keys and two columns with the same name.
+- A job that waits for executors that never arrive ("Initial job has not accepted any
+  resources") is now a finding, though Spark only logs a warning for it.
+- Catalog entries for cluster and runtime failures: no executors, heartbeat timeouts,
+  `Futures timed out`, `Task not serializable` and stack overflows from very deep plans.
+  The broadcast timeout entry now requires its SparkException, so it still wins over the
+  generic timeout it wraps.
 
 ## 0.3.0 - 2027-01-02
 
