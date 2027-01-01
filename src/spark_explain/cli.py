@@ -8,7 +8,9 @@ from pathlib import Path
 
 from . import __version__
 from .analysis import Analysis, analyze
+from .catalog import CatalogError, load_catalog
 from .ingest import read_inputs
+from .matcher import Explained, explain
 
 PROG = "spark-explain"
 
@@ -46,7 +48,7 @@ def check_inputs(logs: list[str]) -> list[str]:
     return logs
 
 
-def print_root_cause(analysis: Analysis) -> None:
+def print_root_cause(analysis: Analysis, explained: list[Explained]) -> None:
     root = analysis.root_cause
     if root is None:
         print(f"No failure found in {analysis.line_count} lines.")
@@ -56,6 +58,10 @@ def print_root_cause(analysis: Analysis) -> None:
     print(f"  where: {root.line.where}{seen}")
     if len(root.chain) > 1:
         print("  chain: " + " -> ".join(r.short_type for r in root.chain))
+    best = explained[0].best if explained else None
+    if best is not None:
+        print(f"Known issue: {best.entry.id} {best.entry.title}")
+        print(f"  {best.explanation}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -69,6 +75,11 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as exc:
         print(f"{PROG}: error: cannot read {exc.filename or 'input'}: {exc.strerror or exc}", file=sys.stderr)
         return EXIT_ERROR
+    try:
+        catalog = load_catalog()
+    except CatalogError as exc:
+        print(f"{PROG}: error: bad catalog entry: {exc}", file=sys.stderr)
+        return EXIT_ERROR
     analysis = analyze(logs)
-    print_root_cause(analysis)
+    print_root_cause(analysis, explain(analysis, catalog))
     return EXIT_OK if analysis.root_cause else EXIT_NO_FAILURE
