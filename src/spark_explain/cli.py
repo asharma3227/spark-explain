@@ -3,21 +3,25 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
 from . import __version__
 from .analysis import Analysis, analyze
-from .catalog import CatalogError, load_catalog
+from .catalog import CatalogError, load_catalog, load_folder
 from .ingest import read_inputs
 from .matcher import explain
 from .report import render_json, render_text
+from .selftest import FAILED, SKIPPED, check_catalog
 
 PROG = "spark-explain"
 
 EXIT_OK = 0
 EXIT_ERROR = 1
 EXIT_NO_FAILURE = 2
+
+CATALOG_ENV = "SPARK_EXPLAIN_CATALOG"
 
 
 class UsageError(Exception):
@@ -42,6 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="text",
         help="report format (default: text)",
     )
+    _add_catalog_option(parser)
     parser.add_argument(
         "--top",
         type=int,
@@ -52,9 +57,58 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     parser.epilog = (
         "exit status: 0 a failure was found (explained or not), 1 usage or read error, "
-        "2 no failure found in the logs"
+        "2 no failure found in the logs. "
+        "Run 'spark-explain catalog check' to test catalog entries."
     )
     return parser
+
+
+def _add_catalog_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--catalog",
+        action="append",
+        default=[],
+        metavar="DIR",
+        help=f"extra folder of catalog entries (repeatable; also read from ${CATALOG_ENV}, "
+        "separated like PATH); entries replace built-in ones with the same id",
+    )
+
+
+def catalog_dirs(cli_dirs: list[str]) -> list[str]:
+    from_env = [d for d in os.environ.get(CATALOG_ENV, "").split(os.pathsep) if d]
+    return from_env + list(cli_dirs)
+
+
+def build_catalog_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog=f"{PROG} catalog", description="Work with the catalog of known failures.")
+    sub = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+    check = sub.add_parser("check", help="load every entry and check each one explains its own example log")
+    _add_catalog_option(check)
+    check.add_argument(
+        "--extra-only",
+        action="store_true",
+        help="check only the entries from --catalog folders (they are still matched against the whole catalog)",
+    )
+    return parser
+
+
+def catalog_main(argv: list[str]) -> int:
+    args = build_catalog_parser().parse_args(argv)
+    dirs = catalog_dirs(args.catalog)
+    try:
+        catalog = load_catalog(dirs)
+        only = {e.id for d in dirs for e in load_folder(d)} if args.extra_only else None
+    except CatalogError as exc:
+        print(f"{PROG}: error: bad catalog entry: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    results = check_catalog(catalog, only)
+    for r in results:
+        note = f"  {r.problem}" if r.problem else ""
+        print(f"{r.outcome:<5} {r.entry.id}  {r.entry.title}{note}")
+    failed = sum(r.outcome == FAILED for r in results)
+    skipped = sum(r.outcome == SKIPPED for r in results)
+    print(f"{len(results)} entries: {len(results) - failed - skipped} ok, {failed} failed, {skipped} without an example")
+    return EXIT_ERROR if failed else EXIT_OK
 
 
 def check_inputs(logs: list[str]) -> list[str]:
@@ -68,6 +122,9 @@ def check_inputs(logs: list[str]) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["catalog"]:  # a log file called "catalog" can be given as ./catalog
+        return catalog_main(argv[1:])
     args = build_parser().parse_args(argv)
     try:
         names = check_inputs(args.logs)
@@ -79,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{PROG}: error: cannot read {exc.filename or 'input'}: {exc.strerror or exc}", file=sys.stderr)
         return EXIT_ERROR
     try:
-        catalog = load_catalog()
+        catalog = load_catalog(catalog_dirs(args.catalog))
     except CatalogError as exc:
         print(f"{PROG}: error: bad catalog entry: {exc}", file=sys.stderr)
         return EXIT_ERROR

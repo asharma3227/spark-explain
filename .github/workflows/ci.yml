@@ -24,3 +24,9 @@ jobs:
         run: python -m pip install -e ".[test]"
       - name: Test
         run: python -m pytest
+      - name: Check the catalog
+        run: spark-explain catalog check
+      - name: Explain a sample log
+        run: |
+          spark-explain tests/fixtures/executor_oom.log
+          spark-explain --format json tests/fixtures/yarn_memory_kill.log > /dev/null
