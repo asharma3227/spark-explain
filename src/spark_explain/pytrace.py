@@ -74,6 +74,7 @@ def _read_traceback(lines: list[Line], i: int) -> tuple[ExceptionRecord | None, 
         language="python",
         frames=frames,
         level=header.level,
+        start=lines[i].number,
         end=lines[j - 1].number,
     )
     return record, j

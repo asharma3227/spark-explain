@@ -47,6 +47,11 @@ _EMBEDDED = re.compile(
 MAX_MESSAGE_LINES = 200
 
 
+def is_frame(text: str) -> bool:
+    """``\tat org.apache.spark...(File.scala:12)``"""
+    return bool(_FRAME.match(text))
+
+
 def _indent(m: re.Match[str]) -> int:
     return len(m.group("indent").expandtabs(4))
 
