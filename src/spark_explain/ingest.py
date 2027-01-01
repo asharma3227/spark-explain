@@ -1,0 +1,159 @@
+"""Read Spark logs from files, folders, gzip archives or standard input.
+
+Every line is cleaned before the parsers see it: terminal colour codes are
+removed and the usual log4j / ISO-8601 prefix (timestamp, level, logger) is
+split off, so a stack frame or exception header looks the same whether it
+came from a driver log, an executor's stderr or a copy-paste from a notebook.
+The original line number is kept so reports can point back at the file.
+"""
+
+from __future__ import annotations
+
+import gzip
+import io
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import IO, Iterable, Iterator
+
+STDIN = "-"
+STDIN_NAME = "<stdin>"
+
+# How much of a file to sniff when deciding whether it is text.
+_SNIFF_BYTES = 8192
+
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[()][0-9A-Za-z]")
+
+_LEVEL = r"(?P<level>TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)"
+
+# A logger name, but never an exception class: "ERROR java.io.IOException: x"
+# must keep the exception in the message.
+_LOGGER = r"(?![\w$.\-]*(?:Exception|Error|Throwable):)[\w$.\-]+"
+
+# Spark's default log4j layout: "24/01/15 10:21:33 ERROR Executor: message"
+_SPARK_PREFIX = re.compile(
+    r"^\d{2}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}(?:[.,]\d+)?\s+" + _LEVEL + r"\s+(?:" + _LOGGER + r":\s)?"
+)
+
+# ISO timestamps, as written by log4j2 layouts, EMR, Kubernetes and most
+# platforms:
+#   2024-01-15 10:21:33,123 ERROR Executor: message
+#   2024-01-15T10:21:33.123Z ERROR [task 1.0] org.apache.spark.executor.Executor - message
+#   2024-01-15 10:21:33,123 ERROR [thread] executor.Executor (Logging.scala:logError(98)) - message
+_ISO_PREFIX = re.compile(
+    r"^\[?\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?\]?\s+"
+    r"(?:\[[^\]]*\]\s+)?"
+    + _LEVEL
+    + r"\s+(?:\[[^\]]*\]\s+)?"
+    r"(?:" + _LOGGER + r"(?:\s+\((?:[^()]|\([^()]*\))*\))?(?::\s|\s+-\s)|-\s)?"
+)
+
+_PREFIXES = (_SPARK_PREFIX, _ISO_PREFIX)
+
+
+@dataclass(frozen=True)
+class Line:
+    """One cleaned line of a log."""
+
+    source: str
+    number: int  # 1-based line number in the original input
+    text: str  # the message, without colour codes or log prefix
+    level: str | None = None  # log level from the prefix, if the line had one
+
+    @property
+    def where(self) -> str:
+        return f"{self.source}:{self.number}"
+
+
+@dataclass
+class Log:
+    """The cleaned lines of one input."""
+
+    source: str
+    lines: list[Line] = field(default_factory=list)
+
+    def __len__(self) -> int:
+        return len(self.lines)
+
+
+def clean_line(raw: str) -> tuple[str, str | None]:
+    """Return ``(text, level)`` for one raw log line.
+
+    Leading whitespace is kept when there is no prefix, because it is how
+    stack frames and indented traceback lines are recognised.
+    """
+    text = _ANSI.sub("", raw.rstrip("\r\n")).rstrip()
+    for pattern in _PREFIXES:
+        m = pattern.match(text)
+        if m:
+            level = m.group("level")
+            return text[m.end():], "WARN" if level == "WARNING" else level
+    return text, None
+
+
+def parse_lines(source: str, raw_lines: Iterable[str], start: int = 1) -> Log:
+    log = Log(source)
+    for number, raw in enumerate(raw_lines, start=start):
+        text, level = clean_line(raw)
+        log.lines.append(Line(source, number, text, level))
+    return log
+
+
+def _is_gzip(path: Path) -> bool:
+    with path.open("rb") as fh:
+        return fh.read(2) == b"\x1f\x8b"
+
+
+def _looks_binary(path: Path) -> bool:
+    with path.open("rb") as fh:
+        chunk = fh.read(_SNIFF_BYTES)
+    return b"\x00" in chunk
+
+
+def _open_text(path: Path) -> IO[str]:
+    if _is_gzip(path):
+        return io.TextIOWrapper(gzip.open(path, "rb"), encoding="utf-8", errors="replace")
+    return path.open("r", encoding="utf-8", errors="replace", newline="")
+
+
+def _files_in(folder: Path) -> Iterator[Path]:
+    """Regular, non-hidden files under ``folder``, in a stable order."""
+    for path in sorted(folder.rglob("*")):
+        rel = path.relative_to(folder)
+        if any(part.startswith(".") for part in rel.parts):
+            continue
+        if path.is_file():
+            yield path
+
+
+def read_file(path: Path, source: str | None = None) -> Log:
+    with _open_text(path) as fh:
+        return parse_lines(source or str(path), fh)
+
+
+def read_stream(stream: IO[str], source: str = STDIN_NAME) -> Log:
+    return parse_lines(source, stream)
+
+
+def read_inputs(names: Iterable[str], stdin: IO[str] | None = None) -> list[Log]:
+    """Read every named input. Folders are searched recursively.
+
+    Files inside a folder that look binary (they contain NUL bytes and are
+    not gzip) are skipped, so pointing the tool at a downloaded log bundle
+    just works. A binary file named explicitly is still read.
+    """
+    logs: list[Log] = []
+    for name in names:
+        if name == STDIN:
+            logs.append(read_stream(stdin if stdin is not None else sys.stdin))
+            continue
+        path = Path(name)
+        if path.is_dir():
+            for child in _files_in(path):
+                if not _is_gzip(child) and _looks_binary(child):
+                    continue
+                logs.append(read_file(child))
+        else:
+            logs.append(read_file(path))
+    return logs
