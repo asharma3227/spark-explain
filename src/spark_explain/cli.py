@@ -18,6 +18,7 @@ from .excerpt import build_excerpt
 from .ingest import read_inputs
 from .matcher import explain
 from .report import render_json, render_text
+from .report_html import render_each_html, render_html
 from .report_markdown import render_markdown
 from .redact import Redactor
 from .selftest import FAILED, OK, SKIPPED, check_catalog
@@ -60,9 +61,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "-f",
         "--format",
-        choices=("text", "json", "markdown"),
+        choices=("text", "json", "markdown", "html"),
         default="text",
-        help="report format (default: text); markdown suits pull requests and CI job summaries",
+        help="report format (default: text); markdown suits pull requests and CI job summaries, "
+        "html is a self-contained page (a dashboard with --each)",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        metavar="FILE",
+        help="write the report to FILE instead of standard output",
     )
     _add_catalog_option(parser)
     parser.add_argument(
@@ -259,14 +267,32 @@ def dry_run(analysis, explained) -> int:
     return EXIT_OK
 
 
+def write_report(text: str, output: str | None) -> bool:
+    """Print the report, or write it to ``output``; False (after saying why) when that fails."""
+    if not output:
+        sys.stdout.write(text)
+        return True
+    try:
+        Path(output).write_text(text, encoding="utf-8")
+    except OSError as exc:
+        print(f"{PROG}: error: cannot write {output}: {exc.strerror or exc}", file=sys.stderr)
+        return False
+    print(f"{PROG}: wrote {output}", file=sys.stderr)
+    return True
+
+
 def each_main(args: argparse.Namespace, logs, catalog) -> int:
     results = analyze_each(logs, catalog)
     if args.format == "json":
-        sys.stdout.write(render_each_json(results))
+        text = render_each_json(results)
     elif args.format == "markdown":
-        sys.stdout.write(render_each_markdown(results))
+        text = render_each_markdown(results)
+    elif args.format == "html":
+        text = render_each_html(results)
     else:
-        sys.stdout.write(render_each_text(results))
+        text = render_each_text(results)
+    if not write_report(text, args.output):
+        return EXIT_ERROR
     return EXIT_OK if any(r.root is not None for r in results) else EXIT_NO_FAILURE
 
 
@@ -316,11 +342,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{PROG}: no suggestion: {exc}", file=sys.stderr)
 
     if args.format == "json":
-        sys.stdout.write(render_json(analysis, explained, suggestion, provider_name))
+        text = render_json(analysis, explained, suggestion, provider_name)
     elif args.format == "markdown":
-        sys.stdout.write(render_markdown(analysis, explained, top=max(args.top, 0), suggestion=suggestion,
-                                         provider=provider_name))
+        text = render_markdown(analysis, explained, top=max(args.top, 0), suggestion=suggestion, provider=provider_name)
+    elif args.format == "html":
+        text = render_html(analysis, explained, top=max(args.top, 0))
     else:
-        sys.stdout.write(render_text(analysis, explained, top=max(args.top, 0), suggestion=suggestion,
-                                     provider=provider_name))
+        text = render_text(analysis, explained, top=max(args.top, 0), suggestion=suggestion, provider=provider_name)
+    if not write_report(text, args.output):
+        return EXIT_ERROR
     return EXIT_OK if analysis.root_cause else EXIT_NO_FAILURE

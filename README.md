@@ -54,7 +54,8 @@ spark-explain --format json driver.log    # machine-readable report
 
 | Option | What it does |
 | --- | --- |
-| `-f, --format text\|json` | Report format. JSON has a stable shape with a `status` of `explained`, `unexplained` or `no_failure`. |
+| `-f, --format text\|json\|markdown\|html` | Report format. JSON has a stable shape with a `status` of `explained`, `unexplained` or `no_failure`; Markdown suits pull requests; HTML is a self-contained page, and a dashboard with `--each`. |
+| `-o, --output FILE` | Write the report to a file instead of standard output. |
 | `--catalog DIR` | Add a folder of your own catalog entries (repeatable, or set `SPARK_EXPLAIN_CATALOG`). |
 | `--each` | Analyse every log on its own (each file, each YARN container) and print a table of root causes, grouped. |
 | `--top N` | How many other findings to list after the root cause (default 5). |
