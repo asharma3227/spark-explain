@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.0 - 2027-01-01
+
+Suggestions for failures the catalog does not know yet.
+
+- `--ai` asks a provider you configure for a suggestion when no catalog entry explains
+  the root cause; `--ai-always` asks even when one does. The answer is labelled as not
+  coming from the catalog and shows its confidence and the log lines it relies on.
+- No model or service is built in. The command provider runs any program that reads a
+  JSON request on stdin and prints a JSON answer; plugins can add other providers through
+  the `spark_explain.providers` entry point group. `examples/providers/prompt_cli.py`
+  adapts commands that take a plain-text prompt.
+- Only a short excerpt is sent, never the log, and secrets and personal data are
+  redacted first; extra patterns can be added in `~/.config/spark-explain/config.yaml`.
+- Answers are validated against a schema and retried once with the reason; evidence that
+  is not in the log is flagged and lowers the confidence to low.
+- `--dry-run` prints exactly what would be sent, and sends nothing.
+- See `docs/suggestions.md` and `docs/privacy.md`.
+
 ## 0.1.0 - 2027-01-01
 
 First release.

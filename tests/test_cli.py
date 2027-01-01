@@ -44,7 +44,7 @@ def test_reads_standard_input(fixture_path, monkeypatch, capsys):
         monkeypatch.setattr("sys.stdin", io.StringIO(fh.read()))
     assert main(["-"]) == 0
     out = capsys.readouterr().out
-    assert out.startswith("spark-explain 0.1.0: <stdin>, 11 lines")
+    assert out.startswith(f"spark-explain {__version__}: <stdin>, 11 lines")
     assert "Container killed for exceeding its physical memory limit" in out
 
 

@@ -9,7 +9,7 @@ explains it with a catalog of known failures written in plain YAML that anyone c
 
 ```text
 $ spark-explain yarn_memory_kill.log
-spark-explain 0.1.0: yarn_memory_kill.log, 11 lines
+spark-explain 0.2.0: yarn_memory_kill.log, 11 lines
 
 ROOT CAUSE
   Container killed for exceeding its physical memory limit: 12.1 GB of 12 GB used
@@ -57,6 +57,8 @@ spark-explain --format json driver.log    # machine-readable report
 | `-f, --format text\|json` | Report format. JSON has a stable shape with a `status` of `explained`, `unexplained` or `no_failure`. |
 | `--catalog DIR` | Add a folder of your own catalog entries (repeatable, or set `SPARK_EXPLAIN_CATALOG`). |
 | `--top N` | How many other findings to list after the root cause (default 5). |
+| `--ai`, `--ai-always` | Ask the configured provider for a suggestion when the catalog has no answer (or always). |
+| `--dry-run` | Print the exact request a provider would receive; send nothing. |
 
 Exit status: `0` a failure was found (with or without a known explanation), `1` a usage
 or read error, `2` the logs show no failure.
@@ -82,6 +84,14 @@ merged, ignoring task ids, hosts and numbers, and counted. Findings are then sco
 specific errors beat wrappers, error classes beat plain messages, `ERROR` beats `WARN`,
 shutdown noise after the failure counts for little, and a container kill beats the job
 abort it caused.
+
+## Suggestions for unknown failures
+
+When no catalog entry matches, `spark-explain --ai driver.log` can ask a provider you
+configure - a local model, an internal service, any command that speaks JSON - for a
+suggestion. Only a short, redacted excerpt is sent, the answer is clearly labelled, and
+its evidence is checked against the log. `--dry-run` shows exactly what would be sent.
+See [docs/suggestions.md](docs/suggestions.md) and [docs/privacy.md](docs/privacy.md).
 
 ## The catalog
 
