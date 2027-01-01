@@ -4,6 +4,8 @@ import textwrap
 
 import pytest
 
+from spark_explain import cli
+from spark_explain.catalog import Catalog
 from spark_explain.cli import main
 from spark_explain.config import ConfigError, load_config
 from spark_explain.suggest import ProviderError
@@ -16,6 +18,17 @@ ANSWER = {
     "confidence": "high",
     "evidence": ["ValueError: invalid literal for int() with base 10: 'n/a'", "not in the log at all"],
 }
+
+
+@pytest.fixture(autouse=True)
+def udf_failure_unexplained(monkeypatch):
+    """These tests ask about the UDF log as an unexplained failure, so hide the catch-all UDF entry."""
+    real = cli.load_catalog
+
+    def load(extra=()):
+        return Catalog([e for e in real(extra) if e.id != "SPK-PY-006"])
+
+    monkeypatch.setattr(cli, "load_catalog", load)
 
 
 @pytest.fixture

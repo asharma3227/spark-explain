@@ -1,0 +1,35 @@
+id: SPK-PY-001
+title: Python worker crashed
+category: python
+match:
+  exception: [SparkException, PythonException]
+  message:
+    - 'Python worker exited unexpectedly'
+    - 'Python worker (?:crashed|died)'
+explanation: >
+  The Python process that runs your Python code next to an executor stopped
+  without raising a Python exception - it was killed or it crashed - so Spark
+  lost the connection to it in the middle of a task. The real reason is
+  outside this stack trace: usually the operating system or the cluster
+  manager killed the process for using too much memory.
+causes:
+  - Too much memory in Python - a pandas UDF or applyInPandas holding a whole large group, a big object built per row, or a library that loads a model per task - so the worker was killed by the kernel, YARN or Kubernetes.
+  - A native library (numpy, pyarrow, a database driver) crashed with a segmentation fault.
+  - The code called os._exit() or sys.exit(), or a library did.
+fixes:
+  - Look in the executor's stderr and the node or container logs for the kill - "Killed", "OOMKilled", "exit code 137" or "Segmentation fault" next to the failure time.
+  - Give Python memory of its own with spark.executor.pyspark.memory, and raise spark.executor.memoryOverhead, which is where Python's memory comes from when that is not set.
+  - Process less at once - smaller groups for applyInPandas, a lower spark.sql.execution.arrow.maxRecordsPerBatch, or more partitions - and load large objects once per partition (mapPartitions) instead of once per row.
+  - If it is a crash rather than a kill, pin or upgrade the native libraries so the driver and executors use the same, known-good versions.
+docs:
+  - https://spark.apache.org/docs/latest/configuration.html#application-properties
+  - https://spark.apache.org/docs/latest/api/python/development/debugging.html
+example: |
+  24/02/10 09:12:44 ERROR Executor: Exception in task 3.0 in stage 5.0 (TID 88)
+  org.apache.spark.SparkException: Python worker exited unexpectedly (crashed)
+  	at org.apache.spark.api.python.BasePythonRunner$ReaderIterator$$anonfun$1.applyOrElse(PythonRunner.scala:612)
+  	at org.apache.spark.api.python.BasePythonRunner$ReaderIterator.read(PythonRunner.scala:830)
+  Caused by: java.io.EOFException
+  	at java.base/java.io.DataInputStream.readInt(DataInputStream.java:398)
+  	at org.apache.spark.api.python.PythonRunner$$anon$3.read(PythonRunner.scala:774)
+  	... 25 more

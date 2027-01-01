@@ -1,0 +1,34 @@
+id: SPK-PY-005
+title: Python lost its connection to the Spark driver JVM
+category: python
+match:
+  exception: [Py4JNetworkError, Py4JError, ConnectionRefusedError]
+  message:
+    - 'Answer from Java side is empty'
+    - 'Error while receiving'
+    - 'trying to connect to the Java server'
+    - 'Connection refused'
+    - 'Error while sending or receiving'
+explanation: >
+  PySpark's Python process talks to the driver's JVM over a local Py4J
+  connection, and that connection is gone: the driver JVM stopped or crashed.
+  The Python error only says the other side went away - the reason is in the
+  driver's own output earlier in the log.
+causes:
+  - The driver JVM ran out of memory, often from collect(), toPandas() or a broadcast of large data, or was killed for exceeding its container memory.
+  - spark.stop() was called, or the SparkSession was stopped by other code, before the failing call.
+  - The notebook or session was detached or timed out while a long call was running.
+fixes:
+  - Search the driver log above this error for OutOfMemoryError, "Killed", exit code 137 or "SparkContext was shut down" - that is the real failure.
+  - Bring less data to the driver - write results out instead of collect() or toPandas(), use limit() or sample() for inspection, and raise spark.driver.memory and spark.driver.maxResultSize only if you must.
+  - Make sure nothing stops the session while it is still in use.
+docs:
+  - https://spark.apache.org/docs/latest/api/python/development/debugging.html
+  - https://spark.apache.org/docs/latest/configuration.html#application-properties
+example: |
+  Traceback (most recent call last):
+    File "/app/jobs/report.py", line 88, in <module>
+      pdf = summary.toPandas()
+    File "/usr/lib/spark/python/lib/py4j-0.10.9.7-src.zip/py4j/clientserver.py", line 511, in send_command
+      raise Py4JNetworkError(
+  py4j.protocol.Py4JNetworkError: Answer from Java side is empty

@@ -1,0 +1,38 @@
+id: SPK-PY-002
+title: Python version on the executors differs from the driver
+category: dependency
+match:
+  exception: [PythonException, Exception, RuntimeError, PySparkRuntimeError]
+  message:
+    - 'Python in worker has different version'
+extract:
+  - 'different version:? (?P<worker>\d+\.\d+) than that in driver:? (?P<driver>\d+\.\d+)'
+explanation: >
+  The executors started Python {worker|of one version} while the driver runs
+  Python {driver|of another}. PySpark pickles functions and data between the
+  two, and that only works when both run the same minor version, so every
+  task using Python fails at once.
+causes:
+  - PYSPARK_PYTHON is not set, so the executors use whatever python3 is first on the nodes' PATH, while the driver runs in a virtualenv, conda environment or notebook kernel.
+  - The nodes' image was upgraded, or the job runs on a cluster whose image differs from the one it was written for.
+  - spark.pyspark.python or spark.pyspark.driver.python points at different interpreters.
+fixes:
+  - Point both sides at the same interpreter - set spark.pyspark.python (and spark.pyspark.driver.python) or PYSPARK_PYTHON and PYSPARK_DRIVER_PYTHON to the same path on every node.
+  - Ship the environment with the job - pack a virtualenv or conda environment and pass it with spark.archives (for example pyspark_venv.tar.gz#environment) and PYSPARK_PYTHON=./environment/bin/python.
+  - On managed platforms, choose a runtime or image whose Python matches the one you develop with.
+docs:
+  - https://spark.apache.org/docs/latest/api/python/user_guide/python_packaging.html
+  - https://spark.apache.org/docs/latest/configuration.html#runtime-environment
+example: |
+  Traceback (most recent call last):
+    File "/app/jobs/score.py", line 31, in <module>
+      scored.write.mode("overwrite").parquet(out)
+    File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/errors/exceptions/captured.py", line 185, in deco
+      raise converted from None
+  pyspark.errors.exceptions.captured.PythonException:
+    An exception was thrown from the Python worker. Please see the stack trace below.
+  Traceback (most recent call last):
+    File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/worker.py", line 1100, in main
+      raise PySparkRuntimeError(
+  pyspark.errors.exceptions.base.PySparkRuntimeError: [PYTHON_VERSION_MISMATCH] Python in worker has different version: 3.9 than that in driver: 3.11, PySpark cannot run with different minor versions.
+  Please check environment variables PYSPARK_PYTHON and PYSPARK_DRIVER_PYTHON are correctly set.

@@ -50,7 +50,7 @@ def test_pages_are_self_contained(fixture_path, capsys):
 def test_dashboard(fixture_path, tmp_path, capsys):
     out = tmp_path / "dash.html"
     code = main(["--each", "--format", "html", "-o", str(out), fixture_path("yarn_aggregated.log"),
-                 fixture_path("clean_run.log"), fixture_path("pyspark_udf_error.log")])
+                 fixture_path("clean_run.log"), fixture_path("unknown_failure.log")])
     assert code == 0
     assert f"wrote {out}" in capsys.readouterr().err
     page = out.read_text()
@@ -59,7 +59,7 @@ def test_dashboard(fixture_path, tmp_path, capsys):
     assert int(results["Logs"]) >= 3 and int(results["With a failure"]) >= 2
     assert page.count('class="track"') == len(re.findall(r'<div class="name"', page)) >= 2
     assert 'aria-label="SPK-MEM-001 Out of Java heap memory:' in page
-    assert "<b>unknown</b> ValueError" in page
+    assert "<b>unknown</b> org.apache.iceberg.exceptions.CommitFailedException" in page
     assert '<span class="chip neutral"><i aria-hidden="true">\u2013</i>No failure found</span>' in page
     assert '<span class="chip warning"><i aria-hidden="true">!</i>Not in the catalog</span>' in page
 

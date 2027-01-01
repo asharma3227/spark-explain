@@ -52,10 +52,10 @@ def test_explained_failure(tmp_path):
     ("log", "fail_on", "code"),
     [
         ("executor_oom.log", "unexplained", 0),
-        ("pyspark_udf_error.log", "unexplained", 1),
+        ("unknown_failure.log", "unexplained", 1),
         ("executor_oom.log", "failure", 1),
         ("clean_run.log", "failure", 0),
-        ("pyspark_udf_error.log", "never", 0),
+        ("unknown_failure.log", "never", 0),
     ],
 )
 def test_fail_on(tmp_path, log, fail_on, code):

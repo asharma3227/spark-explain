@@ -1,0 +1,35 @@
+id: SPK-PY-003
+title: Python module not installed where the code runs
+category: dependency
+match:
+  exception: [ModuleNotFoundError, ImportError]
+  message:
+    - 'No module named'
+extract:
+  - "No module named '(?P<module>[^']+)'"
+explanation: >
+  Python could not import {module|a module}. When the traceback comes from a
+  Python worker (inside a PythonException), the package is installed on the
+  driver but not on the executors, which run your functions in their own
+  Python; otherwise it is missing from the driver's environment itself.
+causes:
+  - The package was installed with pip on the driver or in the notebook only, not on the cluster's nodes.
+  - Your own modules (a utils.py, a package next to the job) were not shipped with the job.
+  - The executors use a different Python, or a different environment, from the driver.
+fixes:
+  - Ship your own code with the job - --py-files with a .zip or .whl of your package, or SparkContext.addPyFile().
+  - Ship third-party packages as a packed environment with spark.archives (virtualenv, conda-pack or PEX), and point PYSPARK_PYTHON at its interpreter.
+  - On managed platforms, install the library at cluster or job level, not only in the notebook session.
+  - Import inside the function that runs on executors only what is available there, and check that the module name matches the package's import name.
+docs:
+  - https://spark.apache.org/docs/latest/api/python/user_guide/python_packaging.html
+  - https://spark.apache.org/docs/latest/submitting-applications.html#bundling-your-applications-dependencies
+example: |
+  pyspark.errors.exceptions.captured.PythonException:
+    An exception was thrown from the Python worker. Please see the stack trace below.
+  Traceback (most recent call last):
+    File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/serializers.py", line 471, in loads
+      return cloudpickle.loads(obj, encoding=encoding)
+    File "/app/jobs/enrich.py", line 9, in <module>
+      import geoip2.database
+  ModuleNotFoundError: No module named 'geoip2'

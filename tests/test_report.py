@@ -71,7 +71,8 @@ def test_json_for_exceptions_includes_the_chain(fixture_path, capsys):
     root = json.loads(out)["root_cause"]
     assert [c["type"] for c in root["chain"]] == ["pyspark.errors.exceptions.captured.PythonException", "ValueError"]
     assert root["frames"][-1] == "/app/jobs/payments.py:14 in parse_amount"
-    assert root["known_issue"] is None
+    assert root["known_issue"]["id"] == "SPK-PY-006"
+    assert root["known_issue"]["values"]["error"] == "ValueError: invalid literal for int() with base 10: 'n/a'"
 
 
 def test_json_when_nothing_failed(fixture_path, capsys):

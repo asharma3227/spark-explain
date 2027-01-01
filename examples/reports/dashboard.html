@@ -53,7 +53,7 @@ body{margin:0}
 <div class="tiles">
 <div class="tile"><div class="label">Logs</div><div class="value">7</div></div>
 <div class="tile"><div class="label">With a failure</div><div class="value">7</div></div>
-<div class="tile"><div class="label">Explained by the catalog</div><div class="value">6</div></div>
+<div class="tile"><div class="label">Explained by the catalog</div><div class="value">7</div></div>
 </div>
 <section class="card">
 <h2>Logs per root cause</h2>
@@ -66,8 +66,8 @@ body{margin:0}
 <div class="track" role="listitem" tabindex="0" aria-label="SPK-SQL-001 Column cannot be resolved: 1 log" data-name="SPK-SQL-001 Column cannot be resolved" data-value="1" data-unit="log" data-logs="[&quot;examples/logs/databricks-missing-column.txt&quot;]"><div class="bar" style="width:44.0%"></div><span class="val">1</span></div>
 <div class="name" title="SPK-ENV-003 Access denied by S3 (403)"><b>SPK-ENV-003</b> Access denied by S3 (403)</div>
 <div class="track" role="listitem" tabindex="0" aria-label="SPK-ENV-003 Access denied by S3 (403): 1 log" data-name="SPK-ENV-003 Access denied by S3 (403)" data-value="1" data-unit="log" data-logs="[&quot;examples/logs/emr-s3-access-denied.log&quot;]"><div class="bar" style="width:44.0%"></div><span class="val">1</span></div>
-<div class="name" title="ValueError: invalid literal for int() with base 10: &#x27;n/a&#x27;"><b>unknown</b> ValueError: invalid literal for int() with base 10: &#x27;n/a&#x27;</div>
-<div class="track" role="listitem" tabindex="0" aria-label="ValueError: invalid literal for int() with base 10: &#x27;n/a&#x27;: 1 log" data-name="ValueError: invalid literal for int() with base 10: &#x27;n/a&#x27;" data-value="1" data-unit="log" data-logs="[&quot;examples/logs/pyspark-udf-bad-value.log&quot;]"><div class="bar" style="width:44.0%"></div><span class="val">1</span></div>
+<div class="name" title="SPK-PY-006 Your Python function raised an error on an executor"><b>SPK-PY-006</b> Your Python function raised an error on an executor</div>
+<div class="track" role="listitem" tabindex="0" aria-label="SPK-PY-006 Your Python function raised an error on an executor: 1 log" data-name="SPK-PY-006 Your Python function raised an error on an executor" data-value="1" data-unit="log" data-logs="[&quot;examples/logs/pyspark-udf-bad-value.log&quot;]"><div class="bar" style="width:44.0%"></div><span class="val">1</span></div>
 <div class="name" title="SPK-MEM-003 Container killed by YARN for exceeding its memory limit"><b>SPK-MEM-003</b> Container killed by YARN for exceeding its memory limit</div>
 <div class="track" role="listitem" tabindex="0" aria-label="SPK-MEM-003 Container killed by YARN for exceeding its memory limit: 1 log" data-name="SPK-MEM-003 Container killed by YARN for exceeding its memory limit" data-value="1" data-unit="log" data-logs="[&quot;examples/logs/yarn-memory-overhead.log&quot;]"><div class="bar" style="width:44.0%"></div><span class="val">1</span></div>
 </div>
@@ -80,7 +80,7 @@ body{margin:0}
 <tr><td>examples/logs/databricks-missing-column.txt</td><td><span class="chip good"><i aria-hidden="true">✓</i>Explained</span></td><td><code>AnalysisException: [UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name `amount` cannot be resolved. Did you mean one of the following? [`amt`, `region`, `order_id`, `day`]. SQLSTATE: 42703;</code></td><td>SPK-SQL-001: Column cannot be resolved</td><td class="num">29</td></tr>
 <tr><td>examples/logs/databricks-notebook-oom.txt</td><td><span class="chip good"><i aria-hidden="true">✓</i>Explained</span></td><td><code>java.lang.OutOfMemoryError: Java heap space</code></td><td>SPK-MEM-001: Out of Java heap memory</td><td class="num">60</td></tr>
 <tr><td>examples/logs/emr-s3-access-denied.log</td><td><span class="chip good"><i aria-hidden="true">✓</i>Explained</span></td><td><code>com.amazonaws.services.s3.model.AmazonS3Exception: Forbidden (Service: Amazon S3; Status Code: 403; Error Code: 403 Forbidden; Request ID: 7QX9D1Z3M5K8P2R4; Proxy: null)</code></td><td>SPK-ENV-003: Access denied by S3 (403)</td><td class="num">17</td></tr>
-<tr><td>examples/logs/pyspark-udf-bad-value.log</td><td><span class="chip warning"><i aria-hidden="true">!</i>Not in the catalog</span></td><td><code>ValueError: invalid literal for int() with base 10: &#x27;n/a&#x27;</code></td><td></td><td class="num">27</td></tr>
+<tr><td>examples/logs/pyspark-udf-bad-value.log</td><td><span class="chip good"><i aria-hidden="true">✓</i>Explained</span></td><td><code>ValueError: invalid literal for int() with base 10: &#x27;n/a&#x27;</code></td><td>SPK-PY-006: Your Python function raised an error on an executor</td><td class="num">27</td></tr>
 <tr><td>examples/logs/skewed-join-oom.log</td><td><span class="chip good"><i aria-hidden="true">✓</i>Explained</span></td><td><code>java.lang.OutOfMemoryError: Java heap space</code></td><td>SPK-MEM-001: Out of Java heap memory</td><td class="num">32</td></tr>
 <tr><td>examples/logs/yarn-memory-overhead.log</td><td><span class="chip good"><i aria-hidden="true">✓</i>Explained</span></td><td><code>Container killed for exceeding its physical memory limit: 12.1 GB of 12 GB used</code></td><td>SPK-MEM-003: Container killed by YARN for exceeding its memory limit</td><td class="num">11</td></tr>
 </tbody></table>

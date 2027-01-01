@@ -1,0 +1,36 @@
+id: SPK-PY-004
+title: A function sent to the executors captures something that cannot be shipped
+category: serialization
+match:
+  exception: [RuntimeError, PicklingError, PySparkRuntimeError, PySparkPicklingError, PythonException]
+  message:
+    - 'SPARK-5063'
+    - 'CONTEXT_ONLY_VALID_ON_DRIVER'
+    - 'Could not serialize object'
+    - 'cannot pickle'
+extract:
+  - "cannot pickle '(?P<object>[^']+)' object"
+explanation: >
+  Spark pickles every function you pass to it (a UDF, a map or foreachPartition
+  function) together with everything the function refers to, and sends it to
+  the executors. Something it refers to cannot be pickled - here
+  {object|an object} - or is the SparkContext or SparkSession, which only
+  exists on the driver.
+causes:
+  - The function uses spark, sc or a DataFrame - for example a lookup with spark.sql() or df.filter() inside a UDF or map.
+  - The function refers to a database connection, HTTP client, lock, file handle or logger created on the driver, often through self in a class method.
+  - The function refers to a large object or a module-level global that holds one of the above.
+fixes:
+  - Replace lookups on DataFrames inside a function with a join, or broadcast a small lookup table as a dict (spark.sparkContext.broadcast) and read it in the function.
+  - Create connections and clients inside the function, once per partition with mapPartitions or foreachPartition, not on the driver.
+  - Make the function a plain top-level function that only refers to simple values, instead of a method that drags self along.
+docs:
+  - https://spark.apache.org/docs/latest/rdd-programming-guide.html#passing-functions-to-spark
+  - https://spark.apache.org/docs/latest/rdd-programming-guide.html#broadcast-variables
+example: |
+  Traceback (most recent call last):
+    File "/app/jobs/sync_accounts.py", line 52, in <module>
+      accounts.foreach(lambda row: client.upsert(row.asDict()))
+    File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/serializers.py", line 470, in dumps
+      raise pickle.PicklingError(msg)
+  _pickle.PicklingError: Could not serialize object: TypeError: cannot pickle '_thread.RLock' object

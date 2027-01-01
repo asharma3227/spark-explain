@@ -1,0 +1,7 @@
+24/03/02 04:10:11 INFO SparkContext: Running Spark version 3.5.1
+24/03/02 04:12:40 ERROR AppendDataExec: Data source write support IcebergBatchWrite(table=lake.events) is aborting.
+24/03/02 04:12:40 ERROR Utils: Aborting task
+org.apache.iceberg.exceptions.CommitFailedException: Cannot commit lake.events because base metadata location 's3://acme-lake/events/metadata/00012-3f1c.metadata.json' is not same as the current table metadata location 's3://acme-lake/events/metadata/00013-9a2e.metadata.json'
+	at org.apache.iceberg.aws.glue.GlueTableOperations.checkMetadataLocation(GlueTableOperations.java:272)
+	at org.apache.iceberg.aws.glue.GlueTableOperations.doCommit(GlueTableOperations.java:146)
+	at org.apache.iceberg.BaseMetastoreTableOperations.commit(BaseMetastoreTableOperations.java:135)

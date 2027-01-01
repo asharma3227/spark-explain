@@ -28,7 +28,7 @@ def test_error_class_and_backticks_in_titles(fixture_path, capsys):
 
 
 def test_unknown_and_no_failure(fixture_path, capsys):
-    _, out = md(capsys, fixture_path("pyspark_udf_error.log"))
+    _, out = md(capsys, fixture_path("unknown_failure.log"))
     assert out.startswith("## spark-explain: unknown failure")
     assert "[add an entry](https://github.com/asharma3227/spark-explain/blob/main/CONTRIBUTING.md)" in out
     status, out = md(capsys, fixture_path("clean_run.log"))
