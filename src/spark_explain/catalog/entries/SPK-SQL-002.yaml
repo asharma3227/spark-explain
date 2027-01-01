@@ -1,0 +1,33 @@
+id: SPK-SQL-002
+title: Ambiguous column reference after a join
+category: schema
+match:
+  exception: AnalysisException
+  message:
+    - '^\[AMBIGUOUS_REFERENCE\]'
+    - "Reference '[^']+' is ambiguous"
+extract:
+  - "Reference [`'](?P<column>[^`']+)[`'] is ambiguous"
+  - 'could be: (?P<candidates>\[[^\]]*\])'
+  - '(?m)could be: (?P<candidates>[^\[\n]+?)\.?$'
+explanation: >
+  The name {column|in the error} matches more than one column, usually
+  because both sides of a join have a column with that name, and Spark
+  cannot tell which one is meant. It could be: {candidates|any of the
+  joined inputs}.
+causes:
+  - Joining two DataFrames that share a column name with a condition like df1.id == df2.id, then selecting "id".
+  - A self-join, or joining two DataFrames derived from the same source.
+  - Columns with the same name created on both sides by earlier transformations.
+fixes:
+  - Join on the column name (df1.join(df2, "id") or on=["id"]) so the result has a single id column.
+  - Give each side an alias (df1.alias("o"), df2.alias("c")) and refer to o.id and c.id.
+  - Rename or drop the duplicate column on one side before the join.
+docs:
+  - https://spark.apache.org/docs/latest/sql-error-conditions.html
+  - https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.join.html
+example: |
+  Traceback (most recent call last):
+    File "/app/jobs/enrich.py", line 33, in <module>
+      out = orders.join(customers, orders.customer_id == customers.customer_id).select("customer_id", "name")
+  pyspark.errors.exceptions.captured.AnalysisException: [AMBIGUOUS_REFERENCE] Reference `customer_id` is ambiguous, could be: [`customer_id`, `customer_id`]. SQLSTATE: 42704

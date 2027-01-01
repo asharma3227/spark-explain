@@ -1,0 +1,43 @@
+id: SPK-SQL-001
+title: Column cannot be resolved
+category: schema
+match:
+  exception: AnalysisException
+  message:
+    - '^\[UNRESOLVED_COLUMN'
+    - '^\[MISSING_COLUMN\]'
+    - "cannot resolve '"
+    - "Column '[^']+' does not exist"
+extract:
+  - 'with name `(?P<column>[^`]+)` cannot be resolved'
+  - "cannot resolve '`?(?P<column>[^'`]+)`?'"
+  - "Column '(?P<column>[^']+)' does not exist"
+  - 'Did you mean one of the following\? \[(?P<available>[^\]]*)\]'
+  - 'given input columns: \[(?P<available>[^\]]*)\]'
+explanation: >
+  The query uses a column, {column|named in the error}, that does not exist
+  at the point where it is used. Spark checks every column reference before
+  running anything, so this fails at once. Columns it found that look
+  similar: {available|none listed}.
+causes:
+  - A typo, or different casing or spacing from the real column name.
+  - The column was renamed or dropped by an earlier select, withColumnRenamed or aggregation; after groupBy().agg() only the grouping columns and the aggregate aliases exist.
+  - The column belongs to the other DataFrame in a join, or to a DataFrame that is not part of this query.
+  - The source data changed - a field was removed or renamed in new files or in the table.
+fixes:
+  - Print the schema just before the failing step (df.printSchema()) and compare it with the name in the error.
+  - After an aggregation, give aggregates an alias (F.sum("amt").alias("amount")) and refer to that alias.
+  - Quote names that contain dots, spaces or special characters with backticks, and use struct.field for nested fields.
+  - If the source schema changes over time, read with an explicit schema or the mergeSchema option so missing columns become nulls.
+docs:
+  - https://spark.apache.org/docs/latest/sql-error-conditions.html
+  - https://spark.apache.org/docs/latest/sql-ref-identifier.html
+example: |
+  Traceback (most recent call last):
+    File "/app/jobs/orders.py", line 27, in <module>
+      daily = orders.groupBy("day").agg(F.sum("amount").alias("total"))
+    File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/errors/exceptions/captured.py", line 185, in deco
+      raise converted from None
+  pyspark.errors.exceptions.captured.AnalysisException: [UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name `amount` cannot be resolved. Did you mean one of the following? [`amt`, `day`, `order_id`]. SQLSTATE: 42703;
+  'Aggregate [day#2], [day#2, sum('amount) AS total#10]
+  +- Relation [order_id#0L,amt#1,day#2] parquet

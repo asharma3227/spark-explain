@@ -1,0 +1,29 @@
+id: SPK-SQL-003
+title: Schema of the data does not match the Delta table
+category: schema
+match:
+  exception: AnalysisException
+  message: 'A schema mismatch detected when writing to the Delta table'
+explanation: >
+  The DataFrame being written has a different schema from the Delta table:
+  new columns, missing columns, or different types. Delta rejects the write
+  to protect the table's schema unless schema evolution is asked for
+  explicitly. The error message lists both schemas.
+causes:
+  - The source gained new columns that the table does not have yet.
+  - A column changed type (for example int to long, or string to timestamp) upstream.
+  - A job overwrites the table with a DataFrame of a different shape.
+fixes:
+  - To add new columns to the table, write with .option("mergeSchema", "true"); for MERGE INTO, set spark.databricks.delta.schema.autoMerge.enabled=true.
+  - To replace the schema on purpose, use mode("overwrite") with .option("overwriteSchema", "true").
+  - If the change is not intended, cast or select columns to match the table schema before writing.
+docs:
+  - https://docs.delta.io/latest/delta-batch.html#schema-validation
+  - https://docs.delta.io/latest/delta-batch.html#automatic-schema-update
+example: |
+  Traceback (most recent call last):
+    File "/app/jobs/load_payments.py", line 52, in <module>
+      df.write.format("delta").mode("append").saveAsTable("finance.payments")
+  pyspark.errors.exceptions.captured.AnalysisException: [_LEGACY_ERROR_TEMP_DELTA_0007] A schema mismatch detected when writing to the Delta table (Table ID: 3f1c2b7e-9a41-4d2f-8c1e-5b6a7d8e9f00).
+  To enable schema migration using DataFrameWriter or DataStreamWriter, please set:
+  '.option("mergeSchema", "true")'.

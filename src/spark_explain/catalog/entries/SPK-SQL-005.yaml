@@ -1,0 +1,27 @@
+id: SPK-SQL-005
+title: Value cannot be cast to the target type (ANSI mode)
+category: data
+match:
+  error_class: CAST_INVALID_INPUT
+extract:
+  - 'The value (?P<value>.+?) of the type "(?P<from_type>[^"]+)" cannot be cast to "(?P<to_type>[^"]+)"'
+explanation: >
+  A cast of {value|a value} from {from_type|its type} to {to_type|the target
+  type} failed because the value is malformed. With ANSI mode on (the default
+  since Spark 4.0, and on many platforms earlier) a bad cast raises an error
+  instead of quietly returning NULL.
+causes:
+  - Placeholder values such as 'n/a', '-', '' or 'null' in a numeric or date column.
+  - Numbers with thousands separators, currency symbols or extra spaces.
+  - A column whose format changed upstream.
+fixes:
+  - Use try_cast (or try_to_number, try_to_timestamp) to get NULL for malformed values, then decide what to do with those rows.
+  - Clean the input before casting - trim, remove separators with regexp_replace, or map placeholder values to NULL.
+  - Setting spark.sql.ansi.enabled=false brings back NULL-on-error for the whole job, but hides bad data; prefer fixing the cast.
+docs:
+  - https://spark.apache.org/docs/latest/sql-ref-ansi-compliance.html
+  - https://spark.apache.org/docs/latest/sql-error-conditions.html
+example: |
+  24/01/15 12:31:12 ERROR Executor: Exception in task 3.0 in stage 2.0 (TID 21)
+  org.apache.spark.SparkNumberFormatException: [CAST_INVALID_INPUT] The value 'n/a' of the type "STRING" cannot be cast to "INT" because it is malformed. Correct the value as per the syntax, or change its target type. Use `try_cast` to tolerate malformed input and return NULL instead. If necessary set "spark.sql.ansi.enabled" to "false" to bypass this error. SQLSTATE: 22018
+  	at org.apache.spark.sql.errors.QueryExecutionErrors$.invalidInputInCastToNumberError(QueryExecutionErrors.scala:145)

@@ -1,0 +1,32 @@
+id: SPK-SQL-004
+title: Date or timestamp pattern behaves differently since Spark 3.0
+category: data
+match:
+  message:
+    - '^\[INCONSISTENT_BEHAVIOR_CROSS_VERSION\.(?:PARSE_DATETIME_BY_NEW_PARSER|DATETIME_PATTERN_RECOGNITION)'
+    - "Fail to parse '.*' in the new parser"
+    - "Fail to recognize '.*' pattern in the DateTimeFormatter"
+extract:
+  - "Fail to parse '(?P<value>[^']*)' in the new parser"
+  - "Fail to recognize '(?P<value>[^']*)' pattern"
+explanation: >
+  Spark 3 parses dates and timestamps with a stricter parser than Spark 2.
+  Here it could not handle {value|a datetime value or pattern used by the
+  query}, which the old parser accepted, so Spark stops instead of silently
+  changing results.
+causes:
+  - Patterns that mean something else now, such as YYYY (week-based year) instead of yyyy, or DD (day of year) instead of dd.
+  - Values with single-digit months or days (2024-1-5) parsed with a two-digit pattern like yyyy-MM-dd.
+  - Values with extra text or a different format in some rows.
+fixes:
+  - Fix the pattern for the new parser - yyyy for year, dd for day of month, and single letters (yyyy-M-d) when values have no leading zeros.
+  - Set spark.sql.legacy.timeParserPolicy=CORRECTED to treat unparseable values as NULL with the new parser, or LEGACY to get the Spark 2 behaviour while you migrate.
+  - Use try_to_timestamp (Spark 3.5 and later) to get NULL for bad values, and check how many rows come back NULL.
+docs:
+  - https://spark.apache.org/docs/latest/sql-ref-datetime-pattern.html
+  - https://spark.apache.org/docs/latest/sql-migration-guide.html
+example: |
+  24/01/15 09:12:44 ERROR Executor: Exception in task 0.0 in stage 1.0 (TID 1)
+  org.apache.spark.SparkUpgradeException: [INCONSISTENT_BEHAVIOR_CROSS_VERSION.PARSE_DATETIME_BY_NEW_PARSER] You may get a different result due to the upgrading to Spark >= 3.0:
+  Fail to parse '2024-1-5 7:03' in the new parser. You can set "spark.sql.legacy.timeParserPolicy" to "LEGACY" to restore the behavior before Spark 3.0, or set to "CORRECTED" and treat it as an invalid datetime string. SQLSTATE: 42K0B
+  	at org.apache.spark.sql.errors.ExecutionErrors.failToParseDateTimeInNewParserError(ExecutionErrors.scala:54)
