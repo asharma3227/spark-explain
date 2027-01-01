@@ -1,0 +1,60 @@
+name: spark-explain
+description: Explain why a Spark or PySpark job failed, from its logs, in the job summary.
+author: Ankita Sharma
+branding:
+  icon: search
+  color: orange
+
+inputs:
+  logs:
+    description: Log files or folders to read, separated by spaces or new lines. Glob patterns (logs/**/*.log) are expanded.
+    required: true
+  catalog:
+    description: Extra folders of catalog entries, separated by spaces or new lines.
+    required: false
+    default: ""
+  each:
+    description: Set to "true" to report every log on its own, with the root causes grouped.
+    required: false
+    default: "false"
+  fail-on:
+    description: 'When to fail the step: "never" (default), "failure" (a failure was found) or "unexplained" (a failure that no catalog entry explains).'
+    required: false
+    default: never
+  python:
+    description: The Python interpreter to install and run spark-explain with.
+    required: false
+    default: python3
+
+outputs:
+  status:
+    description: explained, unexplained or no_failure.
+    value: ${{ steps.explain.outputs.status }}
+  root-cause:
+    description: The root cause, in one line (empty when no failure was found).
+    value: ${{ steps.explain.outputs.root-cause }}
+  entry:
+    description: The id of the catalog entry that explains it, or ids separated by commas with each.
+    value: ${{ steps.explain.outputs.entry }}
+  report:
+    description: Path of the JSON report.
+    value: ${{ steps.explain.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install spark-explain
+      shell: bash
+      run: '"$SPARK_EXPLAIN_PYTHON" -m pip install --quiet --disable-pip-version-check "$GITHUB_ACTION_PATH"'
+      env:
+        SPARK_EXPLAIN_PYTHON: ${{ inputs.python }}
+    - name: Explain the logs
+      id: explain
+      shell: bash
+      run: '"$SPARK_EXPLAIN_PYTHON" "$GITHUB_ACTION_PATH/action/run.py"'
+      env:
+        SPARK_EXPLAIN_PYTHON: ${{ inputs.python }}
+        INPUT_LOGS: ${{ inputs.logs }}
+        INPUT_CATALOG: ${{ inputs.catalog }}
+        INPUT_EACH: ${{ inputs.each }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}

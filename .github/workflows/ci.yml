@@ -30,3 +30,34 @@ jobs:
         run: |
           spark-explain tests/fixtures/executor_oom.log
           spark-explain --format json tests/fixtures/yarn_memory_kill.log > /dev/null
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Run the action on a sample log
+        id: explain
+        uses: ./
+        with:
+          logs: tests/fixtures/executor_oom.log
+      - name: Check its outputs
+        env:
+          STATUS: ${{ steps.explain.outputs.status }}
+          ENTRY: ${{ steps.explain.outputs.entry }}
+          REPORT: ${{ steps.explain.outputs.report }}
+        run: |
+          test "$STATUS" = explained
+          test "$ENTRY" = SPK-MEM-001
+          python -c "import json, sys; assert json.load(open(sys.argv[1]))['status'] == 'explained'" "$REPORT"
+      - name: Fail on an unexplained failure
+        id: strict
+        continue-on-error: true
+        uses: ./
+        with:
+          logs: tests/fixtures/pyspark_udf_error.log
+          fail-on: unexplained
+      - name: Check that it failed
+        run: test "${{ steps.strict.outcome }}" = failure

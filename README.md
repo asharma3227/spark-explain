@@ -86,6 +86,27 @@ specific errors beat wrappers, error classes beat plain messages, `ERROR` beats 
 shutdown noise after the failure counts for little, and a container kill beats the job
 abort it caused.
 
+## In GitHub Actions
+
+Add a step after the job that produced the logs. The report goes to the job summary, the
+root cause becomes an error annotation, and the step's outputs say what was found:
+
+```yaml
+- name: Explain the Spark failure
+  if: failure()
+  id: explain
+  uses: asharma3227/spark-explain@v0.3.0
+  with:
+    logs: logs/**/*.log          # files, folders or globs
+    catalog: ops/spark-catalog   # optional: your own entries
+    fail-on: never               # or: failure, unexplained
+- run: echo "${{ steps.explain.outputs.status }} ${{ steps.explain.outputs.entry }}"
+```
+
+Outputs: `status` (`explained`, `unexplained` or `no_failure`), `root-cause`, `entry`
+(the catalog entry id; ids separated by commas with `each: true`) and `report` (the path of
+the JSON report).
+
 ## Suggestions for unknown failures
 
 When no catalog entry matches, `spark-explain --ai driver.log` can ask a provider you
