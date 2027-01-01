@@ -1,0 +1,33 @@
+id: SPK-STR-002
+title: Two streaming queries share one checkpoint
+category: streaming
+match:
+  exception: [IllegalStateException, ConcurrentModificationException, StreamingQueryException]
+  message:
+    - 'another query with same id is already active'
+    - 'Multiple streaming queries are concurrently using'
+extract:
+  - 'concurrently using (?P<checkpoint>\S+)'
+explanation: >
+  A streaming query's checkpoint {checkpoint|location} records its id and
+  progress, and only one running query may use it. A second query started on
+  the same checkpoint while the first was still running, so Spark refused to
+  start it (or stopped one of them) to keep the checkpoint from being
+  corrupted.
+causes:
+  - The job was started again - by a scheduler retry, a redeploy or a second notebook run - while the previous run was still streaming.
+  - Two different queries were given the same checkpointLocation, often by copying code.
+  - A query that looked stopped was still running on another cluster or driver.
+fixes:
+  - Stop the running query first (query.stop(), or stop the old job) and wait for it to finish before starting a new one.
+  - Give every query its own checkpointLocation, named after the query and its sink.
+  - Make the scheduler run the job as a single instance - no overlapping runs, no retry while the previous attempt is alive.
+docs:
+  - https://spark.apache.org/docs/latest/structured-streaming-programming-guide.html#recovering-from-failures-with-checkpointing
+example: |
+  Traceback (most recent call last):
+    File "/app/streams/orders.py", line 61, in <module>
+      query = stream.writeStream.option("checkpointLocation", CHECKPOINT).toTable("lake.orders")
+    File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/errors/exceptions/captured.py", line 185, in deco
+      raise converted from None
+  pyspark.errors.exceptions.captured.IllegalStateException: Cannot start query with id 6a1f0c2e-3b8d-4a52-9f60-1c7e2b9d4a11 as another query with same id is already active. Perhaps you are attempting to restart a query from checkpoint that is already active, you may set the SQL configuration spark.sql.streaming.stopActiveRunOnRestart to true to enable Spark to stop the active run.

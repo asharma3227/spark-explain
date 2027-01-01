@@ -1,0 +1,33 @@
+id: SPK-DLT-002
+title: Files the query was reading were changed or removed
+category: storage
+match:
+  exception: [FileNotFoundException, SparkFileNotFoundException, DeltaFileNotFoundException, SparkException]
+  message:
+    - 'underlying files have been updated'
+    - 'A file referenced in the transaction log cannot be found'
+    - '^\[DELTA_FILE_NOT_FOUND_DETAILED\]'
+extract:
+  - '(?:File does not exist|File) (?P<file>\S+\.(?:parquet|orc|json|csv|avro)\S*)'
+explanation: >
+  A file the query planned to read, {file|one of the table's data files}, was
+  no longer there when a task opened it. The table changed underneath the
+  query: another job overwrote or deleted the files, or the query used a
+  cached list of files that was out of date.
+causes:
+  - Another job overwrote the table or partition while this one was reading it (mode("overwrite") on a plain Parquet table replaces the files).
+  - The table was cached (CACHE TABLE, df.cache() or the file listing cache) and the files changed afterwards.
+  - On Delta, VACUUM removed old files that a long-running query or an old snapshot still needed, or files were deleted by hand instead of with DELETE.
+fixes:
+  - Refresh what Spark knows about the table before reading it again - REFRESH TABLE name, spark.catalog.refreshTable(), or recreate the DataFrame.
+  - Do not overwrite a table while other jobs read it - write to a new location and swap, or use Delta, whose readers keep a consistent snapshot.
+  - On Delta, keep VACUUM's retention (delta.deletedFileRetentionDuration) longer than your longest query, and never delete table files outside Delta; if files were removed, FSCK REPAIR TABLE drops the missing entries.
+docs:
+  - https://spark.apache.org/docs/latest/sql-ref-syntax-aux-cache-refresh-table.html
+  - https://docs.delta.io/latest/delta-utility.html#remove-files-no-longer-referenced-by-a-delta-table
+example: |
+  24/03/19 06:40:51 ERROR Executor: Exception in task 14.0 in stage 7.0 (TID 305)
+  org.apache.spark.SparkFileNotFoundException: File does not exist: s3://acme-lake/raw/clicks/dt=2024-03-18/part-00014-7d2c.snappy.parquet
+  It is possible the underlying files have been updated. You can explicitly invalidate the cache in Spark by running 'REFRESH TABLE tableName' command in SQL or by recreating the Dataset/DataFrame involved.
+  	at org.apache.spark.sql.errors.QueryExecutionErrors$.readCurrentFileNotFoundError(QueryExecutionErrors.scala:780)
+  	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.nextIterator(FileScanRDD.scala:255)

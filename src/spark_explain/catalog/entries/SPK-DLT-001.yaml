@@ -1,0 +1,33 @@
+id: SPK-DLT-001
+title: Path or table is not a Delta table
+category: storage
+match:
+  exception: [AnalysisException, DeltaAnalysisException]
+  message:
+    - 'is not a Delta table'
+    - '^\[DELTA_MISSING_DELTA_TABLE\]'
+extract:
+  - '`?(?P<path>[^`\s]+)`? is not a Delta table'
+explanation: >
+  Spark was asked to treat {path|the path or table} as a Delta table, but
+  there is no Delta transaction log (_delta_log) there. Delta operations -
+  MERGE, UPDATE, DELETE, time travel, DeltaTable.forPath - only work on
+  tables written in Delta format.
+causes:
+  - The path has a typo, points at a parent or child folder, or uses a different scheme or bucket than where the table lives.
+  - The data there was written as Parquet (or another format) and never converted to Delta.
+  - The table has not been created yet in this environment, or its _delta_log was deleted.
+fixes:
+  - Check the exact location - list it and look for a _delta_log folder, or use DESCRIBE DETAIL on the table.
+  - If the data is Parquet and should be Delta, convert it once with CONVERT TO DELTA parquet.`{path|/path/to/table}` (or DeltaTable.convertToDelta).
+  - Create the table before the job that merges into it, or have the job create it when DeltaTable.isDeltaTable() is false.
+docs:
+  - https://docs.delta.io/latest/delta-utility.html#convert-a-parquet-table-to-a-delta-table
+  - https://docs.delta.io/latest/delta-update.html
+example: |
+  Traceback (most recent call last):
+    File "/app/jobs/upsert_accounts.py", line 22, in <module>
+      target = DeltaTable.forPath(spark, "s3://acme-lake/silver/accounts")
+    File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/errors/exceptions/captured.py", line 185, in deco
+      raise converted from None
+  pyspark.errors.exceptions.captured.AnalysisException: [DELTA_MISSING_DELTA_TABLE] `s3://acme-lake/silver/accounts` is not a Delta table.

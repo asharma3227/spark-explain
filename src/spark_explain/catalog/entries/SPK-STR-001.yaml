@@ -1,0 +1,37 @@
+id: SPK-STR-001
+title: Kafka data the stream still needed is gone
+category: streaming
+match:
+  exception: [IllegalStateException, SparkException, StreamingQueryException]
+  message:
+    - 'Some data may have been lost because they are not available in Kafka any more'
+    - 'some data may have been missed'
+    - 'failOnDataLoss'
+    - '^\[KAFKA_DATA_LOSS'
+extract:
+  - 'TopicPartition: (?P<partition>[\w.-]+-\d+)'
+  - 'Cannot fetch offset (?P<offset>\d+)'
+explanation: >
+  The query's checkpoint says it should read {partition|a topic partition}
+  from offset {offset|it reached last time}, but Kafka no longer has that
+  offset. Spark stops rather than silently skip data, because
+  failOnDataLoss is true by default.
+causes:
+  - The query was stopped, or fell behind, for longer than the topic's retention (retention.ms or retention.bytes), so Kafka deleted the records it had not read yet.
+  - The topic was deleted and created again, which starts its offsets from zero.
+  - The checkpoint was copied from another environment or restored from an old backup.
+fixes:
+  - Decide whether the lost records matter. If they can be recovered elsewhere, reload them; if they cannot, restart with the source option failOnDataLoss set to false to skip past them - it only skips what is already gone.
+  - To start again from the current data, use a new checkpoint location with startingOffsets (earliest or latest), accepting the gap or the reprocessing.
+  - Keep the query caught up - alert on its lag and on long stops, raise retention on the topic, or give the query more resources (maxOffsetsPerTrigger, more partitions).
+docs:
+  - https://spark.apache.org/docs/latest/structured-streaming-kafka-integration.html
+example: |
+  24/04/22 03:14:09 ERROR MicroBatchExecution: Query orders-to-lake [id = 6a1f0c2e-3b8d-4a52-9f60-1c7e2b9d4a11, runId = 0b5d7e42-6c1a-4f3e-8d2b-5a9c3e1f7b60] terminated with error
+  java.lang.IllegalStateException: Cannot fetch offset 184467 (GroupId: spark-kafka-source-4e2a-driver-0, TopicPartition: orders-3).
+  Some data may have been lost because they are not available in Kafka any more; either the
+   data was aged out by Kafka or the topic may have been deleted before all the data in the
+   topic was processed. If you don't want your streaming query to fail on such cases, set the
+   source option "failOnDataLoss" to "false".
+  	at org.apache.spark.sql.kafka010.KafkaDataConsumer$.org$apache$spark$sql$kafka010$KafkaDataConsumer$$reportDataLoss0(KafkaDataConsumer.scala:724)
+  	at org.apache.spark.sql.kafka010.KafkaDataConsumer.reportDataLoss(KafkaDataConsumer.scala:645)
