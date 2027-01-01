@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import __version__
 from .analysis import Analysis, analyze
+from .batch import analyze_each, render_each_json, render_each_markdown, render_each_text
 from .catalog import CATEGORIES, ID_PATTERN, CatalogError, load_catalog, load_folder
 from .config import ConfigError, load_config
 from .draft import DraftError, draft_entry
@@ -64,6 +65,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="report format (default: text); markdown suits pull requests and CI job summaries",
     )
     _add_catalog_option(parser)
+    parser.add_argument(
+        "--each",
+        action="store_true",
+        help="analyse every log on its own (each file, each YARN container) and print a summary table",
+    )
     parser.add_argument(
         "--top",
         type=int,
@@ -253,11 +259,25 @@ def dry_run(analysis, explained) -> int:
     return EXIT_OK
 
 
+def each_main(args: argparse.Namespace, logs, catalog) -> int:
+    results = analyze_each(logs, catalog)
+    if args.format == "json":
+        sys.stdout.write(render_each_json(results))
+    elif args.format == "markdown":
+        sys.stdout.write(render_each_markdown(results))
+    else:
+        sys.stdout.write(render_each_text(results))
+    return EXIT_OK if any(r.root is not None for r in results) else EXIT_NO_FAILURE
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["catalog"]:  # a log file called "catalog" can be given as ./catalog
         return catalog_main(argv[1:])
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.each and (args.ai or args.ai_always or args.dry_run):
+        parser.error("--each cannot be combined with --ai, --ai-always or --dry-run")
     try:
         names = check_inputs(args.logs)
         logs = read_inputs(names)
@@ -272,6 +292,8 @@ def main(argv: list[str] | None = None) -> int:
     except CatalogError as exc:
         print(f"{PROG}: error: bad catalog entry: {exc}", file=sys.stderr)
         return EXIT_ERROR
+    if args.each:
+        return each_main(args, logs, catalog)
     analysis = analyze(logs)
     explained = explain(analysis, catalog, limit=max(args.top, 0) + 1)
 

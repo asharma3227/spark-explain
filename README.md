@@ -56,6 +56,7 @@ spark-explain --format json driver.log    # machine-readable report
 | --- | --- |
 | `-f, --format text\|json` | Report format. JSON has a stable shape with a `status` of `explained`, `unexplained` or `no_failure`. |
 | `--catalog DIR` | Add a folder of your own catalog entries (repeatable, or set `SPARK_EXPLAIN_CATALOG`). |
+| `--each` | Analyse every log on its own (each file, each YARN container) and print a table of root causes, grouped. |
 | `--top N` | How many other findings to list after the root cause (default 5). |
 | `--ai`, `--ai-always` | Ask the configured provider for a suggestion when the catalog has no answer (or always). |
 | `--dry-run` | Print the exact request a provider would receive; send nothing. |
