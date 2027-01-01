@@ -21,7 +21,7 @@ classifiers = [
     "Topic :: Software Development :: Debuggers",
     "Topic :: System :: Logging",
 ]
-dependencies = []
+dependencies = ["PyYAML>=6"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
@@ -35,6 +35,9 @@ Issues = "https://github.com/asharma3227/spark-explain/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"spark_explain.catalog" = ["entries/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
