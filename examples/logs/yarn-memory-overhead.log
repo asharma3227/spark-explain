@@ -1,0 +1,11 @@
+24/01/15 11:02:11 INFO YarnAllocator: Launching container container_1705300000000_0042_01_000008 on host ip-10-0-1-5.ec2.internal for executor with ID 7
+24/01/15 11:09:50 WARN YarnAllocator: Container from a bad node: container_1705300000000_0042_01_000008 on host: ip-10-0-1-5.ec2.internal. Exit status: 137. Diagnostics: Container killed by YARN for exceeding physical memory limits. 12.1 GB of 12 GB physical memory used. Consider boosting spark.executor.memoryOverhead.
+24/01/15 11:09:50 ERROR YarnScheduler: Lost executor 7 on ip-10-0-1-5.ec2.internal: Container killed by YARN for exceeding physical memory limits. 12.1 GB of 12 GB physical memory used. Consider boosting spark.executor.memoryOverhead.
+24/01/15 11:09:50 WARN TaskSetManager: Lost task 17.0 in stage 5.0 (TID 512) (ip-10-0-1-5.ec2.internal executor 7): ExecutorLostFailure (executor 7 exited caused by one of the running tasks) Reason: Container killed by YARN for exceeding physical memory limits. 12.1 GB of 12 GB physical memory used. Consider boosting spark.executor.memoryOverhead.
+24/01/15 11:14:02 ERROR TaskSetManager: Task 17 in stage 5.0 failed 4 times; aborting job
+Exception in thread "main" org.apache.spark.SparkException: Job aborted due to stage failure: Task 17 in stage 5.0 failed 4 times, most recent failure: Lost task 17.3 in stage 5.0 (TID 530) (ip-10-0-1-9.ec2.internal executor 11): ExecutorLostFailure (executor 11 exited caused by one of the running tasks) Reason: Container killed by YARN for exceeding physical memory limits. 12.3 GB of 12 GB physical memory used. Consider boosting spark.executor.memoryOverhead.
+Driver stacktrace:
+	at org.apache.spark.scheduler.DAGScheduler.failJobAndIndependentStages(DAGScheduler.scala:2672)
+	at org.apache.spark.scheduler.DAGScheduler.abortStage(DAGScheduler.scala:2607)
+	at org.apache.spark.rdd.RDD.collect(RDD.scala:1048)
+24/01/15 11:14:03 INFO ApplicationMaster: Final app status: FAILED, exitCode: 15, (reason: User class threw exception: org.apache.spark.SparkException: Job aborted due to stage failure)

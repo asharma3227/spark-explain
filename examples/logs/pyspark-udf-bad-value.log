@@ -1,0 +1,27 @@
+24/01/15 12:30:00 INFO SparkContext: Running Spark version 3.5.1
+24/01/15 12:31:12 WARN TaskSetManager: Lost task 0.0 in stage 4.0 (TID 12) (10.0.2.8 executor 1): org.apache.spark.api.python.PythonException: Traceback (most recent call last):
+  File "/opt/spark/python/lib/pyspark.zip/pyspark/worker.py", line 1247, in main
+    process()
+  File "/app/jobs/payments.py", line 14, in parse_amount
+    return int(value)
+           ^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'n/a'
+
+	at org.apache.spark.api.python.BasePythonRunner$ReaderIterator.handlePythonException(PythonRunner.scala:572)
+	at org.apache.spark.sql.execution.python.PythonUDFRunner$$anon$2.read(PythonUDFRunner.scala:118)
+
+24/01/15 12:31:20 ERROR TaskSetManager: Task 0 in stage 4.0 failed 4 times; aborting job
+Traceback (most recent call last):
+  File "/app/jobs/payments.py", line 40, in <module>
+    parsed.write.mode("append").saveAsTable("finance.payments")
+  File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/errors/exceptions/captured.py", line 185, in deco
+    raise converted from None
+pyspark.errors.exceptions.captured.PythonException:
+  An exception was thrown from the Python worker. Please see the stack trace below.
+Traceback (most recent call last):
+  File "/app/jobs/payments.py", line 14, in parse_amount
+    return int(value)
+           ^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'n/a'
+
+24/01/15 12:31:21 INFO SparkContext: Successfully stopped SparkContext

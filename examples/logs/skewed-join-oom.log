@@ -1,0 +1,32 @@
+24/06/03 02:00:04 INFO SparkContext: Running Spark version 3.5.1
+24/06/03 02:00:04 INFO SparkContext: Submitted application: nightly-orders-enrichment
+24/06/03 02:00:05 INFO ResourceUtils: Resources for spark.executor: memory -> 8g, cores -> 4
+24/06/03 02:00:11 INFO YarnClientSchedulerBackend: Application application_1717372800000_0117 has started running.
+24/06/03 02:00:19 INFO FileSourceStrategy: Pushed Filters: IsNotNull(customer_id)
+24/06/03 02:01:47 INFO DAGScheduler: Submitting 400 missing tasks from ShuffleMapStage 3 (MapPartitionsRDD[14] at save at enrich_orders.py:58)
+24/06/03 02:06:12 WARN TaskSetManager: Stage 3 contains a task of very large size (8412 KiB). The maximum recommended task size is 1000 KiB.
+24/06/03 02:11:40 INFO TaskSetManager: Finished task 398.0 in stage 3.0 (TID 1201) in 2104 ms on ip-10-0-7-21.ec2.internal (executor 6) (399/400)
+24/06/03 02:19:02 WARN TaskSetManager: Lost task 57.0 in stage 3.0 (TID 860) (ip-10-0-7-44.ec2.internal executor 2): java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.util.Arrays.copyOf(Arrays.java:3537)
+	at org.apache.spark.sql.catalyst.expressions.codegen.BufferHolder.grow(BufferHolder.java:80)
+	at org.apache.spark.sql.execution.joins.UnsafeHashedRelation$.apply(HashedRelation.scala:424)
+	at org.apache.spark.sql.execution.joins.ShuffledHashJoinExec.buildHashedRelation(ShuffledHashJoinExec.scala:81)
+	at org.apache.spark.scheduler.ShuffleMapTask.runTask(ShuffleMapTask.scala:101)
+	at org.apache.spark.executor.Executor$TaskRunner.run(Executor.scala:620)
+
+24/06/03 02:26:45 ERROR TaskSetManager: Task 57 in stage 3.0 failed 4 times; aborting job
+24/06/03 02:26:45 ERROR FileFormatWriter: Aborting job 4b1f2c9e-0d41-4c51-9e51-6b7d3f1f2a10.
+org.apache.spark.SparkException: Job aborted due to stage failure: Task 57 in stage 3.0 failed 4 times, most recent failure: Lost task 57.3 in stage 3.0 (TID 1214) (ip-10-0-7-44.ec2.internal executor 9): java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.util.Arrays.copyOf(Arrays.java:3537)
+	at org.apache.spark.sql.catalyst.expressions.codegen.BufferHolder.grow(BufferHolder.java:80)
+	at org.apache.spark.sql.execution.joins.UnsafeHashedRelation$.apply(HashedRelation.scala:424)
+
+Driver stacktrace:
+	at org.apache.spark.scheduler.DAGScheduler.failJobAndIndependentStages(DAGScheduler.scala:2898)
+	at org.apache.spark.scheduler.DAGScheduler.abortStage(DAGScheduler.scala:2834)
+	at org.apache.spark.sql.execution.datasources.FileFormatWriter$.write(FileFormatWriter.scala:252)
+Caused by: java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.util.Arrays.copyOf(Arrays.java:3537)
+	at org.apache.spark.sql.catalyst.expressions.codegen.BufferHolder.grow(BufferHolder.java:80)
+	at org.apache.spark.sql.execution.joins.UnsafeHashedRelation$.apply(HashedRelation.scala:424)
+24/06/03 02:26:46 INFO SparkContext: Successfully stopped SparkContext

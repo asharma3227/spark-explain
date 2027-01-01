@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>spark-explain: 7 of 7 logs failed</title>
+<style>
+.sx{color-scheme:light;--surface:#ffffff;--plane:#f9f9f9;--ink:#191919;--ink-2:#666666;--grid:#e7e7e7;
+ --axis:#c2c2c2;--ring:rgba(11,11,11,.10);--bar:#257de0;--good:#0aac23;--warning:#fbb315;--neutral:#c2c2c2;
+ --link:#1b64be;--code:#f3f3f3}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .sx{color-scheme:dark;--surface:#191919;
+ --plane:#0b0b0b;--ink:#efefef;--ink-2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
+ --bar:#338ced;--neutral:#474747;--link:#84b9f3;--code:#242424}}
+:root[data-theme="dark"] .sx{color-scheme:dark;--surface:#191919;--plane:#0b0b0b;--ink:#efefef;--ink-2:#9c9c9c;
+ --grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);--bar:#338ced;--neutral:#474747;--link:#84b9f3;--code:#242424}
+body{margin:0}
+.sx{font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--plane);color:var(--ink);
+ min-height:100vh;padding:24px 16px;box-sizing:border-box}
+.sx main{max-width:1040px;margin:0 auto}
+.sx h1{font-size:20px;margin:0 0 4px}.sx h2{font-size:16px;margin:0 0 12px}.sx h3{font-size:14px;margin:16px 0 6px}
+.sx .sub{color:var(--ink-2);margin:0 0 20px}
+.sx .card{background:var(--surface);border-radius:8px;box-shadow:0 0 0 1px var(--ring);padding:16px 20px;margin:0 0 16px}
+.sx code,.sx pre{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);border-radius:4px}
+.sx code{padding:1px 4px}.sx pre{padding:10px 12px;overflow-x:auto;margin:8px 0 0}
+.sx a{color:var(--link)}
+.sx .chip{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px}
+.sx .chip i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;
+ font-size:12px;color:#fff;background:var(--neutral)}
+.sx .chip.good i{background:var(--good)}.sx .chip.warning i{background:var(--warning);color:#0b0b0b}
+.sx .meta{color:var(--ink-2);font-size:13px}
+.sx .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:0 0 16px}
+.sx .tile{background:var(--surface);border-radius:8px;box-shadow:0 0 0 1px var(--ring);padding:14px 18px}
+.sx .tile .label{color:var(--ink-2);font-size:13px}.sx .tile .value{font-size:32px;font-weight:600;line-height:1.2}
+.sx table{border-collapse:collapse;width:100%;font-size:13px}
+.sx th,.sx td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+.sx th{color:var(--ink-2);font-weight:600;font-size:12px}
+.sx td.num{font-variant-numeric:tabular-nums;text-align:right}
+.sx .bars{display:grid;grid-template-columns:minmax(160px,34%) 1fr;gap:8px 12px;align-items:center}
+.sx .bars .name{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx .bars .name b{font-weight:600}
+.sx .track{position:relative;display:flex;align-items:center;gap:6px;min-height:28px;border-left:1px solid var(--axis);
+ cursor:default;outline:none}
+.sx .track:focus-visible{box-shadow:0 0 0 2px var(--link);border-radius:2px}
+.sx .bar{height:20px;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}
+.sx .track:hover .bar,.sx .track:focus .bar{filter:brightness(1.12)}
+.sx .bars .val{font-variant-numeric:tabular-nums;font-size:13px}
+.sx .tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--ring),
+ 0 4px 16px rgba(0,0,0,.16);border-radius:6px;padding:8px 10px;font-size:12px;max-width:420px;display:none;z-index:2}
+.sx .tip strong{font-size:13px}.sx .tip ul{margin:4px 0 0;padding-left:16px}
+.sx footer{color:var(--ink-2);font-size:12px;margin-top:20px}
+</style></head>
+<body><div class="sx"><main>
+<h1>spark-explain dashboard</h1>
+<p class="sub">7 logs, each analysed on its own</p>
+<div class="tiles">
+<div class="tile"><div class="label">Logs</div><div class="value">7</div></div>
+<div class="tile"><div class="label">With a failure</div><div class="value">7</div></div>
+<div class="tile"><div class="label">Explained by the catalog</div><div class="value">6</div></div>
+</div>
+<section class="card">
+<h2>Logs per root cause</h2>
+<div class="bars" role="list" aria-label="Logs per root cause">
+<div class="name" title="SPK-MEM-001 Out of Java heap memory"><b>SPK-MEM-001</b> Out of Java heap memory</div>
+<div class="track" role="listitem" tabindex="0" aria-label="SPK-MEM-001 Out of Java heap memory: 2 logs" data-name="SPK-MEM-001 Out of Java heap memory" data-value="2" data-unit="logs" data-logs="[&quot;examples/logs/databricks-notebook-oom.txt&quot;, &quot;examples/logs/skewed-join-oom.log&quot;]"><div class="bar" style="width:88.0%"></div><span class="val">2</span></div>
+<div class="name" title="SPK-SHF-003 Local disk full while spilling or shuffling"><b>SPK-SHF-003</b> Local disk full while spilling or shuffling</div>
+<div class="track" role="listitem" tabindex="0" aria-label="SPK-SHF-003 Local disk full while spilling or shuffling: 1 log" data-name="SPK-SHF-003 Local disk full while spilling or shuffling" data-value="1" data-unit="log" data-logs="[&quot;examples/logs/airflow-disk-full.log&quot;]"><div class="bar" style="width:44.0%"></div><span class="val">1</span></div>
+<div class="name" title="SPK-SQL-001 Column cannot be resolved"><b>SPK-SQL-001</b> Column cannot be resolved</div>
+<div class="track" role="listitem" tabindex="0" aria-label="SPK-SQL-001 Column cannot be resolved: 1 log" data-name="SPK-SQL-001 Column cannot be resolved" data-value="1" data-unit="log" data-logs="[&quot;examples/logs/databricks-missing-column.txt&quot;]"><div class="bar" style="width:44.0%"></div><span class="val">1</span></div>
+<div class="name" title="SPK-ENV-003 Access denied by S3 (403)"><b>SPK-ENV-003</b> Access denied by S3 (403)</div>
+<div class="track" role="listitem" tabindex="0" aria-label="SPK-ENV-003 Access denied by S3 (403): 1 log" data-name="SPK-ENV-003 Access denied by S3 (403)" data-value="1" data-unit="log" data-logs="[&quot;examples/logs/emr-s3-access-denied.log&quot;]"><div class="bar" style="width:44.0%"></div><span class="val">1</span></div>
+<div class="name" title="ValueError: invalid literal for int() with base 10: &#x27;n/a&#x27;"><b>unknown</b> ValueError: invalid literal for int() with base 10: &#x27;n/a&#x27;</div>
+<div class="track" role="listitem" tabindex="0" aria-label="ValueError: invalid literal for int() with base 10: &#x27;n/a&#x27;: 1 log" data-name="ValueError: invalid literal for int() with base 10: &#x27;n/a&#x27;" data-value="1" data-unit="log" data-logs="[&quot;examples/logs/pyspark-udf-bad-value.log&quot;]"><div class="bar" style="width:44.0%"></div><span class="val">1</span></div>
+<div class="name" title="SPK-MEM-003 Container killed by YARN for exceeding its memory limit"><b>SPK-MEM-003</b> Container killed by YARN for exceeding its memory limit</div>
+<div class="track" role="listitem" tabindex="0" aria-label="SPK-MEM-003 Container killed by YARN for exceeding its memory limit: 1 log" data-name="SPK-MEM-003 Container killed by YARN for exceeding its memory limit" data-value="1" data-unit="log" data-logs="[&quot;examples/logs/yarn-memory-overhead.log&quot;]"><div class="bar" style="width:44.0%"></div><span class="val">1</span></div>
+</div>
+</section>
+<section class="card">
+<h2>Every log</h2>
+<table>
+<thead><tr><th>Log</th><th>Status</th><th>Root cause</th><th>Known issue</th><th class="num">Lines</th></tr></thead><tbody>
+<tr><td>examples/logs/airflow-disk-full.log</td><td><span class="chip good"><i aria-hidden="true">✓</i>Explained</span></td><td><code>java.io.IOException: No space left on device</code></td><td>SPK-SHF-003: Local disk full while spilling or shuffling</td><td class="num">22</td></tr>
+<tr><td>examples/logs/databricks-missing-column.txt</td><td><span class="chip good"><i aria-hidden="true">✓</i>Explained</span></td><td><code>AnalysisException: [UNRESOLVED_COLUMN.WITH_SUGGESTION] A column, variable, or function parameter with name `amount` cannot be resolved. Did you mean one of the following? [`amt`, `region`, `order_id`, `day`]. SQLSTATE: 42703;</code></td><td>SPK-SQL-001: Column cannot be resolved</td><td class="num">29</td></tr>
+<tr><td>examples/logs/databricks-notebook-oom.txt</td><td><span class="chip good"><i aria-hidden="true">✓</i>Explained</span></td><td><code>java.lang.OutOfMemoryError: Java heap space</code></td><td>SPK-MEM-001: Out of Java heap memory</td><td class="num">60</td></tr>
+<tr><td>examples/logs/emr-s3-access-denied.log</td><td><span class="chip good"><i aria-hidden="true">✓</i>Explained</span></td><td><code>com.amazonaws.services.s3.model.AmazonS3Exception: Forbidden (Service: Amazon S3; Status Code: 403; Error Code: 403 Forbidden; Request ID: 7QX9D1Z3M5K8P2R4; Proxy: null)</code></td><td>SPK-ENV-003: Access denied by S3 (403)</td><td class="num">17</td></tr>
+<tr><td>examples/logs/pyspark-udf-bad-value.log</td><td><span class="chip warning"><i aria-hidden="true">!</i>Not in the catalog</span></td><td><code>ValueError: invalid literal for int() with base 10: &#x27;n/a&#x27;</code></td><td></td><td class="num">27</td></tr>
+<tr><td>examples/logs/skewed-join-oom.log</td><td><span class="chip good"><i aria-hidden="true">✓</i>Explained</span></td><td><code>java.lang.OutOfMemoryError: Java heap space</code></td><td>SPK-MEM-001: Out of Java heap memory</td><td class="num">32</td></tr>
+<tr><td>examples/logs/yarn-memory-overhead.log</td><td><span class="chip good"><i aria-hidden="true">✓</i>Explained</span></td><td><code>Container killed for exceeding its physical memory limit: 12.1 GB of 12 GB used</code></td><td>SPK-MEM-003: Container killed by YARN for exceeding its memory limit</td><td class="num">11</td></tr>
+</tbody></table>
+</section>
+<footer>spark-explain 0.2.0</footer>
+</main>
+<div class="tip" role="tooltip"></div>
+<script>
+(function(){
+  var tip=document.querySelector('.sx .tip');if(!tip)return;
+  function show(el,x,y){
+    tip.replaceChildren();
+    var s=document.createElement('strong');s.textContent=el.dataset.value+' '+el.dataset.unit;tip.appendChild(s);
+    tip.appendChild(document.createTextNode(' '+el.dataset.name));
+    var ul=document.createElement('ul');
+    JSON.parse(el.dataset.logs).forEach(function(n){var li=document.createElement('li');li.textContent=n;ul.appendChild(li);});
+    tip.appendChild(ul);tip.style.display='block';
+    var w=tip.offsetWidth,h=tip.offsetHeight;
+    tip.style.left=Math.min(x+12,window.innerWidth-w-8)+'px';tip.style.top=Math.max(8,y-h-12)+'px';
+  }
+  document.querySelectorAll('.sx .track').forEach(function(el){
+    el.addEventListener('pointermove',function(e){show(el,e.clientX,e.clientY);});
+    el.addEventListener('pointerleave',function(){tip.style.display='none';});
+    el.addEventListener('focus',function(){var r=el.getBoundingClientRect();show(el,r.left+40,r.top);});
+    el.addEventListener('blur',function(){tip.style.display='none';});
+  });
+})();
+</script>
+</div></body></html>

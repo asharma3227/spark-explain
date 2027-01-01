@@ -1,0 +1,11 @@
+spark-explain 0.2.0: examples/logs/pyspark-udf-bad-value.log, 27 lines
+
+ROOT CAUSE
+  ValueError: invalid literal for int() with base 10: 'n/a'
+  at examples/logs/pyspark-udf-bad-value.log:24, seen 2 times
+  via PythonException -> ValueError
+  top frames
+    /app/jobs/payments.py:14 in parse_amount
+
+UNKNOWN  No catalog entry matches this failure yet. If you find the fix, please add an
+  entry so the next person gets the answer (see CONTRIBUTING.md).

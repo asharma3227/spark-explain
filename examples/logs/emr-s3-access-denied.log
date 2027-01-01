@@ -1,0 +1,17 @@
+2024-05-14T07:30:02.114Z INFO SparkContext: Running Spark version 3.4.1-amzn-2
+2024-05-14T07:30:02.380Z INFO SparkContext: Submitted application: export-invoices
+2024-05-14T07:30:09.902Z INFO InMemoryFileIndex: It took 312 ms to list leaf files for 1 paths.
+2024-05-14T07:30:21.566Z WARN S3ABlockOutputStream: Application invoked the Syncable API against stream writing to exports/invoices/_temporary/0/part-00000.parquet
+2024-05-14T07:30:22.031Z ERROR FileFormatWriter: Aborting job 0c2e5f0a-7d7e-4b55-9b8f-8b2f4a6f3c21.
+2024-05-14T07:30:22.040Z ERROR ApplicationMaster: User class threw exception: java.nio.file.AccessDeniedException: s3a://acme-finance-exports/exports/invoices/_temporary/0/part-00000.parquet: getFileStatus on s3a://acme-finance-exports/exports/invoices/_temporary/0/part-00000.parquet: com.amazonaws.services.s3.model.AmazonS3Exception: Forbidden (Service: Amazon S3; Status Code: 403; Error Code: 403 Forbidden; Request ID: 7QX9D1Z3M5K8P2R4; Proxy: null), S3 Extended Request ID: q1w2e3r4t5y6u7i8o9p0=:403 Forbidden
+java.nio.file.AccessDeniedException: s3a://acme-finance-exports/exports/invoices/_temporary/0/part-00000.parquet: getFileStatus on s3a://acme-finance-exports/exports/invoices/_temporary/0/part-00000.parquet: com.amazonaws.services.s3.model.AmazonS3Exception: Forbidden (Service: Amazon S3; Status Code: 403; Error Code: 403 Forbidden; Request ID: 7QX9D1Z3M5K8P2R4; Proxy: null), S3 Extended Request ID: q1w2e3r4t5y6u7i8o9p0=:403 Forbidden
+	at org.apache.hadoop.fs.s3a.S3AUtils.translateException(S3AUtils.java:255)
+	at org.apache.hadoop.fs.s3a.S3AUtils.translateException(S3AUtils.java:175)
+	at org.apache.hadoop.fs.s3a.S3AFileSystem.s3GetFileStatus(S3AFileSystem.java:3796)
+	at org.apache.hadoop.fs.s3a.S3AFileSystem.innerGetFileStatus(S3AFileSystem.java:3688)
+	at org.apache.spark.sql.execution.datasources.InsertIntoHadoopFsRelationCommand.run(InsertIntoHadoopFsRelationCommand.scala:188)
+Caused by: com.amazonaws.services.s3.model.AmazonS3Exception: Forbidden (Service: Amazon S3; Status Code: 403; Error Code: 403 Forbidden; Request ID: 7QX9D1Z3M5K8P2R4; Proxy: null)
+	at com.amazonaws.http.AmazonHttpClient$RequestExecutor.handleErrorResponse(AmazonHttpClient.java:1879)
+	at com.amazonaws.services.s3.AmazonS3Client.getObjectMetadata(AmazonS3Client.java:1372)
+	... 41 more
+2024-05-14T07:30:22.118Z INFO ApplicationMaster: Final app status: FAILED, exitCode: 15, (reason: User class threw exception: java.nio.file.AccessDeniedException)

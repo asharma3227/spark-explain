@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>spark-explain: Out of Java heap memory</title>
+<style>
+.sx{color-scheme:light;--surface:#ffffff;--plane:#f9f9f9;--ink:#191919;--ink-2:#666666;--grid:#e7e7e7;
+ --axis:#c2c2c2;--ring:rgba(11,11,11,.10);--bar:#257de0;--good:#0aac23;--warning:#fbb315;--neutral:#c2c2c2;
+ --link:#1b64be;--code:#f3f3f3}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .sx{color-scheme:dark;--surface:#191919;
+ --plane:#0b0b0b;--ink:#efefef;--ink-2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
+ --bar:#338ced;--neutral:#474747;--link:#84b9f3;--code:#242424}}
+:root[data-theme="dark"] .sx{color-scheme:dark;--surface:#191919;--plane:#0b0b0b;--ink:#efefef;--ink-2:#9c9c9c;
+ --grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);--bar:#338ced;--neutral:#474747;--link:#84b9f3;--code:#242424}
+body{margin:0}
+.sx{font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--plane);color:var(--ink);
+ min-height:100vh;padding:24px 16px;box-sizing:border-box}
+.sx main{max-width:1040px;margin:0 auto}
+.sx h1{font-size:20px;margin:0 0 4px}.sx h2{font-size:16px;margin:0 0 12px}.sx h3{font-size:14px;margin:16px 0 6px}
+.sx .sub{color:var(--ink-2);margin:0 0 20px}
+.sx .card{background:var(--surface);border-radius:8px;box-shadow:0 0 0 1px var(--ring);padding:16px 20px;margin:0 0 16px}
+.sx code,.sx pre{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);border-radius:4px}
+.sx code{padding:1px 4px}.sx pre{padding:10px 12px;overflow-x:auto;margin:8px 0 0}
+.sx a{color:var(--link)}
+.sx .chip{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px}
+.sx .chip i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;
+ font-size:12px;color:#fff;background:var(--neutral)}
+.sx .chip.good i{background:var(--good)}.sx .chip.warning i{background:var(--warning);color:#0b0b0b}
+.sx .meta{color:var(--ink-2);font-size:13px}
+.sx .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:0 0 16px}
+.sx .tile{background:var(--surface);border-radius:8px;box-shadow:0 0 0 1px var(--ring);padding:14px 18px}
+.sx .tile .label{color:var(--ink-2);font-size:13px}.sx .tile .value{font-size:32px;font-weight:600;line-height:1.2}
+.sx table{border-collapse:collapse;width:100%;font-size:13px}
+.sx th,.sx td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+.sx th{color:var(--ink-2);font-weight:600;font-size:12px}
+.sx td.num{font-variant-numeric:tabular-nums;text-align:right}
+.sx .bars{display:grid;grid-template-columns:minmax(160px,34%) 1fr;gap:8px 12px;align-items:center}
+.sx .bars .name{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx .bars .name b{font-weight:600}
+.sx .track{position:relative;display:flex;align-items:center;gap:6px;min-height:28px;border-left:1px solid var(--axis);
+ cursor:default;outline:none}
+.sx .track:focus-visible{box-shadow:0 0 0 2px var(--link);border-radius:2px}
+.sx .bar{height:20px;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}
+.sx .track:hover .bar,.sx .track:focus .bar{filter:brightness(1.12)}
+.sx .bars .val{font-variant-numeric:tabular-nums;font-size:13px}
+.sx .tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--ring),
+ 0 4px 16px rgba(0,0,0,.16);border-radius:6px;padding:8px 10px;font-size:12px;max-width:420px;display:none;z-index:2}
+.sx .tip strong{font-size:13px}.sx .tip ul{margin:4px 0 0;padding-left:16px}
+.sx footer{color:var(--ink-2);font-size:12px;margin-top:20px}
+</style></head>
+<body><div class="sx"><main>
+<h1>spark-explain report</h1>
+<p class="sub">examples/logs/skewed-join-oom.log · 32 lines</p>
+<section class="card">
+<span class="chip good"><i aria-hidden="true">✓</i>Explained</span>
+<h2 style="margin-top:10px">Root cause</h2>
+<p><code>java.lang.OutOfMemoryError: Java heap space</code></p>
+<p class="meta">at examples/logs/skewed-join-oom.log:28, seen 2 times</p>
+<p class="meta">via <code>SparkException</code> → <code>OutOfMemoryError</code></p>
+<details><summary>Top frames</summary>
+<pre>java.base/java.util.Arrays.copyOf(Arrays.java:3537)
+org.apache.spark.sql.catalyst.expressions.codegen.BufferHolder.grow(BufferHolder.java:80)
+org.apache.spark.sql.execution.joins.UnsafeHashedRelation$.apply(HashedRelation.scala:424)</pre>
+</details>
+</section>
+<section class="card">
+<h2>SPK-MEM-001 · Out of Java heap memory</h2>
+<p class="meta">Category: memory</p>
+<p>A JVM ran out of heap. When the error comes from a task it is an executor that ran out, almost always because one task had to hold too much data at once; when it is thrown in the driver (thread &quot;main&quot;, or during collect or broadcast) the driver itself ran out.</p>
+<h3>Likely causes</h3>
+<ul>
+<li>One partition is much larger than the others (skewed keys), so the task that processes it needs far more memory.</li>
+<li>Too few shuffle partitions, so every task processes a large slice of the data.</li>
+<li>collect(), toPandas() or a broadcast join pulls a large result into the driver.</li>
+<li>Aggregations such as collect_list, collect_set or groupByKey keep every value of a group in memory.</li>
+</ul>
+<h3>What to try</h3>
+<ol>
+<li>Open the failed stage in the Spark UI. If one task reads far more shuffle data than the median, fix the skew first (spark.sql.adaptive.skewJoin.enabled=true, salt the hot key, or filter out null keys before the join).</li>
+<li>Use more, smaller partitions (raise spark.sql.shuffle.partitions, or lower spark.sql.adaptive.advisoryPartitionSizeInBytes) so each task holds less data.</li>
+<li>Give each task more memory with spark.executor.memory, or lower spark.executor.cores so fewer tasks share one executor heap.</li>
+<li>If the error is in the driver, avoid collect() and toPandas() on large data (write it out instead), or raise spark.driver.memory.</li>
+</ol>
+<h3>Read more</h3>
+<ul>
+<li><a href="https://spark.apache.org/docs/latest/tuning.html#memory-management-overview">https://spark.apache.org/docs/latest/tuning.html#memory-management-overview</a></li>
+<li><a href="https://spark.apache.org/docs/latest/sql-performance-tuning.html#adaptive-query-execution">https://spark.apache.org/docs/latest/sql-performance-tuning.html#adaptive-query-execution</a></li>
+</ul>
+</section>
+<section class="card">
+<h2>Other findings</h2>
+<table>
+<thead><tr><th>Finding</th><th>Where</th><th>Known issue</th></tr></thead><tbody>
+<tr><td><code>Task 57 in stage 3.0 failed 4 times</code></td><td>examples/logs/skewed-join-oom.log:19</td><td></td></tr>
+</tbody></table>
+</section>
+<footer>spark-explain 0.2.0</footer>
+</main>
+</div></body></html>

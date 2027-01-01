@@ -1,0 +1,20 @@
+spark-explain 0.2.0: 7 logs, 7 with a failure, 6 explained by the catalog
+
+LOG                                          ROOT CAUSE                                  KNOWN ISSUE
+examples/logs/airflow-disk-full.log          java.io.IOException: No space left on d...  SPK-SHF-003
+examples/logs/databricks-missing-column.txt  AnalysisException: [UNRESOLVED_COLUMN.W...  SPK-SQL-001
+examples/logs/databricks-notebook-oom.txt    java.lang.OutOfMemoryError: Java heap s...  SPK-MEM-001
+examples/logs/emr-s3-access-denied.log       com.amazonaws.services.s3.model.AmazonS...  SPK-ENV-003
+examples/logs/pyspark-udf-bad-value.log      ValueError: invalid literal for int() w...  -
+examples/logs/skewed-join-oom.log            java.lang.OutOfMemoryError: Java heap s...  SPK-MEM-001
+examples/logs/yarn-memory-overhead.log       Container killed for exceeding its phys...  SPK-MEM-003
+
+CAUSES
+  2 logs  SPK-MEM-001  Out of Java heap memory
+  1 log   SPK-SHF-003  Local disk full while spilling or shuffling
+  1 log   SPK-SQL-001  Column cannot be resolved
+  1 log   SPK-ENV-003  Access denied by S3 (403)
+  1 log   unknown      ValueError: invalid literal for int() with base 10: 'n/a'
+  1 log   SPK-MEM-003  Container killed by YARN for exceeding its memory limit
+
+Run spark-explain on one log for its full report.

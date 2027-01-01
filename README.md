@@ -65,6 +65,10 @@ spark-explain --format json driver.log    # machine-readable report
 Exit status: `0` a failure was found (with or without a known explanation), `1` a usage
 or read error, `2` the logs show no failure.
 
+[examples/](examples/) has sample logs - a skewed join, an S3 403 on EMR, a YARN memory
+kill, Airflow and Databricks output, a failing UDF - with the report for each and a
+dashboard of all of them.
+
 ## What it understands
 
 - Spark's log4j layout and ISO-timestamp layouts (EMR, Kubernetes, log4j2), with colour
