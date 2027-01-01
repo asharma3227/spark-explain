@@ -1,0 +1,31 @@
+id: SPK-SHF-001
+title: Shuffle fetch failed
+category: shuffle
+match:
+  exception: org.apache.spark.shuffle.FetchFailedException
+explanation: >
+  A task could not read shuffle data written by an earlier stage. Shuffle
+  files live on the executor (or shuffle service) that wrote them, so when
+  that executor dies, is decommissioned or stops answering, every task that
+  needs its blocks fails with a fetch failure and Spark has to rerun the
+  earlier stage. It is usually a symptom: the real question is why the
+  executor went away.
+causes:
+  - The executor that wrote the shuffle files was lost, often killed for using too much memory; look for container kills or exit code 137 earlier in the log.
+  - Long garbage collection pauses or an overloaded node make the executor too slow to serve blocks before the timeout.
+  - Very large shuffle blocks (few partitions or skewed keys) that time out or exhaust memory while being transferred.
+  - Dynamic allocation removing executors without an external shuffle service to keep their files.
+fixes:
+  - Search the log for an earlier lost executor or container kill and fix that first; the fetch failure is the consequence.
+  - Use more shuffle partitions (spark.sql.shuffle.partitions) or fix skewed keys so each block is smaller.
+  - Give the fetch more room with spark.network.timeout (for example 300s), spark.shuffle.io.maxRetries and spark.shuffle.io.retryWait.
+  - Keep shuffle files when executors go away - enable spark.shuffle.service.enabled on YARN, or spark.decommission.enabled with spark.storage.decommission.shuffleBlocks.enabled on Kubernetes.
+docs:
+  - https://spark.apache.org/docs/latest/configuration.html#shuffle-behavior
+  - https://spark.apache.org/docs/latest/job-scheduling.html#configuration-and-setup
+example: |
+  24/01/15 10:21:33 WARN TaskSetManager: Lost task 1.0 in stage 3.0 (TID 9) (ip-10-0-1-5.ec2.internal executor 4): FetchFailed(BlockManagerId(2, ip-10-0-1-7.ec2.internal, 7337, None), shuffleId=1, mapIndex=5, mapId=21, reduceId=1, message=
+  org.apache.spark.shuffle.FetchFailedException: Failed to connect to ip-10-0-1-7.ec2.internal/10.0.1.7:7337
+  	at org.apache.spark.storage.ShuffleBlockFetcherIterator.throwFetchFailedException(ShuffleBlockFetcherIterator.scala:1166)
+  Caused by: java.io.IOException: Failed to connect to ip-10-0-1-7.ec2.internal/10.0.1.7:7337
+  	at org.apache.spark.network.client.TransportClientFactory.createClient(TransportClientFactory.java:285)

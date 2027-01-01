@@ -1,0 +1,29 @@
+id: SPK-SER-001
+title: Kryo serialization buffer too small
+category: serialization
+match:
+  message:
+    - 'Kryo serialization failed: Buffer overflow'
+    - '^Buffer overflow\. Available: \d+, required: \d+'
+extract:
+  - 'required: (?P<required>\d+)'
+explanation: >
+  Spark's Kryo serializer needed a bigger buffer than
+  spark.kryoserializer.buffer.max allows to serialize one object (it needed
+  {required} more bytes). This happens with very large rows, large objects
+  captured in closures, or big broadcast values.
+causes:
+  - Single rows or objects larger than the maximum buffer (64 MB by default), such as huge arrays or maps.
+  - Large objects captured in a UDF closure or broadcast with sc.broadcast.
+fixes:
+  - Raise spark.kryoserializer.buffer.max (for example 512m; the maximum is 2047m).
+  - Avoid serializing very large single objects - split big collections into rows, and load large lookup data from storage instead of capturing it in a closure.
+docs:
+  - https://spark.apache.org/docs/latest/tuning.html#data-serialization
+  - https://spark.apache.org/docs/latest/configuration.html#compression-and-serialization
+example: |
+  24/01/15 17:30:02 ERROR Executor: Exception in task 0.0 in stage 2.0 (TID 14)
+  org.apache.spark.SparkException: Kryo serialization failed: Buffer overflow. Available: 0, required: 5242880. To avoid this, increase spark.kryoserializer.buffer.max value.
+  	at org.apache.spark.serializer.KryoSerializerInstance.serialize(KryoSerializer.scala:382)
+  Caused by: com.esotericsoftware.kryo.KryoException: Buffer overflow. Available: 0, required: 5242880
+  	at com.esotericsoftware.kryo.io.Output.require(Output.java:167)

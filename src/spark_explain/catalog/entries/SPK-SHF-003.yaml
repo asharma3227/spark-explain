@@ -1,0 +1,27 @@
+id: SPK-SHF-003
+title: Local disk full while spilling or shuffling
+category: shuffle
+match:
+  message: 'No space left on device'
+explanation: >
+  An executor or the driver ran out of local disk space. Spark writes
+  shuffle files, spills from sorts and aggregations, and cached blocks that
+  do not fit in memory to its local directories (spark.local.dir, or the
+  volumes YARN and Kubernetes give it); one of those filled up.
+causes:
+  - A large shuffle or spill, often from skewed keys or a cross join, writing more data than the local disks hold.
+  - Local directories on a small root volume or /tmp instead of the large data disks.
+  - Disk caching (MEMORY_AND_DISK, DISK_ONLY) of large datasets.
+  - Leftover files from earlier jobs on long-running nodes.
+fixes:
+  - Point spark.local.dir (SPARK_LOCAL_DIRS, or spark.kubernetes.local.dirs / emptyDir volumes on Kubernetes) at large volumes, or use nodes with bigger local disks.
+  - Reduce what is shuffled - filter and select columns early, fix skewed keys, avoid accidental cross joins.
+  - Spread the work over more executors so each writes less, and unpersist cached data you no longer need.
+docs:
+  - https://spark.apache.org/docs/latest/configuration.html#application-properties
+  - https://spark.apache.org/docs/latest/running-on-kubernetes.html#local-storage
+example: |
+  24/01/15 13:45:22 ERROR Executor: Exception in task 7.0 in stage 6.0 (TID 301)
+  java.io.IOException: No space left on device
+  	at java.base/java.io.FileOutputStream.writeBytes(Native Method)
+  	at org.apache.spark.storage.DiskBlockObjectWriter.write(DiskBlockObjectWriter.scala:310)

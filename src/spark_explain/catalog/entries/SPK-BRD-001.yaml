@@ -1,0 +1,31 @@
+id: SPK-BRD-001
+title: Broadcast join timed out
+category: performance
+match:
+  message: 'Could not execute broadcast in \d+ secs'
+extract:
+  - 'Could not execute broadcast in (?P<seconds>\d+) secs'
+explanation: >
+  Spark chose a broadcast join and gave up after {seconds} seconds waiting
+  for the table to be built and sent to the executors. The side being
+  broadcast is either bigger than Spark estimated or slow to compute, because
+  it is recomputed from its whole lineage before it can be broadcast.
+causes:
+  - Table statistics underestimate the size of the broadcast side, so a large table is broadcast.
+  - The broadcast side is the result of an expensive query that takes longer than spark.sql.broadcastTimeout.
+  - A broadcast() hint on a table that has grown over time.
+  - The driver is busy with garbage collection or has too little memory to build the table.
+fixes:
+  - Remove the broadcast hint or lower spark.sql.autoBroadcastJoinThreshold (set -1 to turn automatic broadcast joins off) so Spark uses a sort-merge join.
+  - Compute and cache the small side first (df.cache() then an action), so the broadcast itself is quick.
+  - Raise spark.sql.broadcastTimeout if the table is genuinely small but slow to produce.
+  - Refresh table statistics (ANALYZE TABLE ... COMPUTE STATISTICS) so size estimates are right.
+docs:
+  - https://spark.apache.org/docs/latest/sql-performance-tuning.html#join-strategy-hints-for-sql-queries
+  - https://spark.apache.org/docs/latest/sql-performance-tuning.html#other-configuration-options
+example: |
+  24/01/15 15:05:41 ERROR FileFormatWriter: Aborting job 4e2a.
+  org.apache.spark.SparkException: Could not execute broadcast in 300 secs. You can increase the timeout for broadcasts via spark.sql.broadcastTimeout or disable broadcast join by setting spark.sql.autoBroadcastJoinThreshold to -1
+  	at org.apache.spark.sql.errors.QueryExecutionErrors$.executeBroadcastTimeoutError(QueryExecutionErrors.scala:1937)
+  Caused by: java.util.concurrent.TimeoutException
+  	at java.base/java.util.concurrent.FutureTask.get(FutureTask.java:204)

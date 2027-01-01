@@ -1,0 +1,27 @@
+id: SPK-SHF-002
+title: Shuffle output lost with its executor
+category: shuffle
+match:
+  exception: org.apache.spark.shuffle.MetadataFetchFailedException
+  message: 'Missing an output location for shuffle'
+extract:
+  - 'Missing an output location for shuffle (?P<shuffle>\d+)'
+explanation: >
+  The driver no longer knows where the map output of shuffle {shuffle} is,
+  because the executor that produced it was lost. Tasks of the next stage
+  cannot start reading, so Spark reruns the earlier stage; if executors keep
+  dying the job eventually fails.
+causes:
+  - Executors are being killed (out of memory, container limits, spot instance reclaim, preemption) while the job runs.
+  - Dynamic allocation released executors whose shuffle files were still needed and there is no shuffle service.
+fixes:
+  - Look for lost executors, container kills or exit codes earlier in the log and fix why they die, usually memory (spark.executor.memoryOverhead) or spot interruptions.
+  - Enable the external shuffle service (spark.shuffle.service.enabled) or shuffle block migration on decommission (spark.storage.decommission.shuffleBlocks.enabled).
+  - Reduce memory pressure per executor with more shuffle partitions or fewer cores per executor.
+docs:
+  - https://spark.apache.org/docs/latest/configuration.html#shuffle-behavior
+  - https://spark.apache.org/docs/latest/job-scheduling.html#graceful-decommission-of-executors
+example: |
+  24/01/15 12:10:04 WARN TaskSetManager: Lost task 40.0 in stage 12.1 (TID 2210) (10.0.3.4 executor 9): org.apache.spark.shuffle.MetadataFetchFailedException: Missing an output location for shuffle 4 partition 40
+  	at org.apache.spark.MapOutputTracker$.validateStatus(MapOutputTracker.scala:1731)
+  	at org.apache.spark.MapOutputTracker$.$anonfun$convertMapStatuses$10(MapOutputTracker.scala:1678)
