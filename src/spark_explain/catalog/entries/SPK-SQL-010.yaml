@@ -1,0 +1,34 @@
+id: SPK-SQL-010
+title: Number too large for its type (ANSI overflow)
+category: data
+match:
+  error_class: [ARITHMETIC_OVERFLOW, CAST_OVERFLOW]
+extract:
+  - '\[ARITHMETIC_OVERFLOW\] (?P<type>\w+) overflow'
+  - 'cannot be cast to "(?P<type>[^"]+)" due to an overflow'
+  - "Use [`'](?P<function>try_\\w+)[`']"
+explanation: >
+  A calculation or cast produced a number too large for its type
+  ({type|a numeric type}).
+  With ANSI mode on (the default since Spark 4.0, and on many platforms
+  earlier) an overflow raises an error instead of silently wrapping around
+  to a wrong value.
+causes:
+  - A sum, product or counter in an INT column that went past 2,147,483,647, or in a BIGINT that went past 9.2 x 10^18.
+  - Multiplying two large values, such as a price in cents by a quantity, in a type that is too small for the result.
+  - Casting a BIGINT or a large DECIMAL to INT, or converting epoch milliseconds as if they were seconds.
+  - Bad input - a sentinel value such as 9999999999 or a corrupt number - flowing into arithmetic.
+fixes:
+  - Cast to a wider type before the arithmetic - BIGINT, or DECIMAL(38, s) for money - so the result fits.
+  - Use the try_ functions ({function|try_add, try_multiply}, try_cast) to get NULL for rows that overflow, then decide what to do with them.
+  - Look for the rows with extreme values; an overflow is often the first sign of bad input.
+  - Setting spark.sql.ansi.enabled=false brings back the old wrap-around behaviour, which gives wrong numbers without an error; prefer a wider type.
+docs:
+  - https://spark.apache.org/docs/latest/sql-ref-ansi-compliance.html
+  - https://spark.apache.org/docs/latest/sql-ref-datatypes.html
+example: |
+  24/01/15 10:40:03 ERROR Executor: Exception in task 2.0 in stage 6.0 (TID 88)
+  org.apache.spark.SparkArithmeticException: [ARITHMETIC_OVERFLOW] integer overflow. Use 'try_multiply' to tolerate overflow and return NULL instead. If necessary set "spark.sql.ansi.enabled" to "false" to bypass this error. SQLSTATE: 22003
+  	at org.apache.spark.sql.errors.QueryExecutionErrors$.arithmeticOverflowError(QueryExecutionErrors.scala:645)
+  	at org.apache.spark.sql.catalyst.util.MathUtils$.withOverflow(MathUtils.scala:96)
+  	at org.apache.spark.sql.catalyst.util.MathUtils$.multiplyExact(MathUtils.scala:38)

@@ -1,0 +1,35 @@
+id: SPK-SQL-006
+title: Table or view not found
+category: schema
+match:
+  exception: AnalysisException
+  message:
+    - '^\[TABLE_OR_VIEW_NOT_FOUND\]'
+    - '^Table or view not found: '
+extract:
+  - 'The table or view (?P<table>\S+) cannot be found'
+  - 'Table or view not found: (?P<table>[^;\s]+)'
+explanation: >
+  The query reads {table|a table or view}, which Spark could not find in
+  the current catalog and schema. Names are looked up when the query is
+  analysed, before any data is read, so nothing ran.
+causes:
+  - A typo in the table, schema or catalog name, or a name that differs only in quoting or case on a case-sensitive catalog.
+  - The name is not qualified and the session's current schema is not the one the table lives in (Spark uses `default` unless told otherwise).
+  - The table exists in another environment or metastore, was dropped, or is created by a job that has not run yet.
+  - A temporary view was registered in a different SparkSession, or after this query ran.
+fixes:
+  - Qualify the name fully (catalog.schema.table) and check it with SHOW TABLES IN catalog.schema, or spark.catalog.tableExists("catalog.schema.table").
+  - Set the schema for the session with USE schema (or spark.catalog.setCurrentDatabase) before running unqualified queries.
+  - Make the job that creates the table run first, or guard the read with spark.catalog.tableExists().
+  - For temporary views, register them in the same SparkSession, or use a global temporary view (global_temp.name) to share them.
+docs:
+  - https://spark.apache.org/docs/latest/sql-error-conditions.html
+  - https://spark.apache.org/docs/latest/sql-ref-syntax-aux-show-tables.html
+example: |
+  Traceback (most recent call last):
+    File "/app/jobs/daily_revenue.py", line 14, in <module>
+      orders = spark.sql("SELECT * FROM sales.orderz WHERE dt = '2024-01-15'")
+    File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/errors/exceptions/captured.py", line 185, in deco
+      raise converted from None
+  pyspark.errors.exceptions.captured.AnalysisException: [TABLE_OR_VIEW_NOT_FOUND] The table or view `sales`.`orderz` cannot be found. Verify the spelling and correctness of the schema and catalog. If you did not qualify the name with a schema, verify the current_schema() output, or qualify the name with the correct schema and catalog. To tolerate the error on drop use DROP VIEW IF EXISTS or DROP TABLE IF EXISTS.; line 1 pos 14;

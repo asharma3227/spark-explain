@@ -1,0 +1,34 @@
+id: SPK-SQL-007
+title: Input path does not exist
+category: storage
+match:
+  exception: AnalysisException
+  message:
+    - '^\[PATH_NOT_FOUND\]'
+    - '^Path does not exist: '
+extract:
+  - 'Path does not exist: (?P<path>\S+?)\.?(?=\s|$)'
+explanation: >
+  Spark was asked to read {path|a path}, which does not exist. Paths are
+  listed when the read is planned, so the job stopped before reading any
+  data.
+causes:
+  - The partition or date folder has not been written yet - the upstream job is late, failed, or wrote no output for that day.
+  - A typo in the path, or the wrong bucket, scheme (s3 vs s3a, dbfs vs abfss) or environment prefix.
+  - The path was built from a variable (a date, a run id) that had the wrong value or format.
+  - A glob pattern matched nothing.
+fixes:
+  - List the parent folder to see what is there (hadoop fs -ls, aws s3 ls, dbutils.fs.ls) and compare it with the path in the error.
+  - Wait for the upstream output - add a sensor or a check for the _SUCCESS marker before the job starts.
+  - Print or log the path the job builds, and check the variables that go into it.
+  - If a missing input is expected, check that the path exists first and skip the read, instead of reading a folder that may not be there.
+docs:
+  - https://spark.apache.org/docs/latest/sql-error-conditions.html
+  - https://spark.apache.org/docs/latest/sql-data-sources-generic-options.html
+example: |
+  24/01/15 06:02:11 ERROR ApplicationMaster: User class threw exception: org.apache.spark.sql.AnalysisException: [PATH_NOT_FOUND] Path does not exist: s3://acme-lake/raw/events/dt=2024-01-15.
+  org.apache.spark.sql.AnalysisException: [PATH_NOT_FOUND] Path does not exist: s3://acme-lake/raw/events/dt=2024-01-15.
+  	at org.apache.spark.sql.errors.QueryCompilationErrors$.dataPathNotExistError(QueryCompilationErrors.scala:1417)
+  	at org.apache.spark.sql.execution.datasources.DataSource$.$anonfun$checkAndGlobPathIfNecessary$4(DataSource.scala:757)
+  	at org.apache.spark.sql.DataFrameReader.load(DataFrameReader.scala:221)
+  	at com.acme.etl.LoadEvents$.main(LoadEvents.scala:31)

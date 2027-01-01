@@ -1,0 +1,35 @@
+id: SPK-SQL-008
+title: Schema cannot be inferred because there is no data to read
+category: storage
+match:
+  exception: AnalysisException
+  message:
+    - '^\[UNABLE_TO_INFER_SCHEMA\]'
+    - '^Unable to infer schema for '
+extract:
+  - 'Unable to infer schema for (?P<format>\w+)'
+explanation: >
+  Spark needs to look at {format|the} files to work out their schema, but
+  the path it read has no {format|data} files in it. This almost always
+  means the folder is empty, holds only marker files such as _SUCCESS, or
+  is not the folder the data was written to.
+causes:
+  - The upstream job wrote no rows for this partition, so the folder is empty or has only _SUCCESS and metadata files.
+  - The path points at a parent or sibling folder, or at a partition that has not been written yet.
+  - The files are in a different format from the one being read (CSV or JSON read as Parquet, Delta read as plain Parquet after a VACUUM).
+  - All files in the folder are hidden (their names start with _ or .), so Spark skips them.
+fixes:
+  - List the folder and check that it holds data files of the expected format, not just _SUCCESS.
+  - Pass the schema explicitly with .schema(...) so an empty input gives an empty DataFrame instead of an error.
+  - Read the folder with the format it was written in, or read the table by name so the catalog supplies the schema.
+  - If empty partitions are expected, skip the read when the folder has no data files.
+docs:
+  - https://spark.apache.org/docs/latest/sql-error-conditions.html
+  - https://spark.apache.org/docs/latest/sql-data-sources-parquet.html
+example: |
+  Traceback (most recent call last):
+    File "/app/jobs/build_features.py", line 40, in <module>
+      clicks = spark.read.parquet("s3://acme-lake/raw/clicks/dt=2024-01-15")
+    File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/errors/exceptions/captured.py", line 185, in deco
+      raise converted from None
+  pyspark.errors.exceptions.captured.AnalysisException: [UNABLE_TO_INFER_SCHEMA] Unable to infer schema for Parquet. It must be specified manually.

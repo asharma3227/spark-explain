@@ -157,7 +157,7 @@ The 0.1 catalog covers:
 | --- | --- |
 | Memory | Java heap space, GC overhead limit, YARN container memory kills, exit code 137, `spark.driver.maxResultSize`, the 2 GB row/block limit |
 | Shuffle and joins | fetch failures, lost shuffle output, local disk full, broadcast timeouts, Kryo buffer overflow |
-| Schema and data | unresolved columns, ambiguous references, Delta schema mismatch, Spark 3 datetime parsing, ANSI cast errors |
+| SQL, schema and data | unresolved columns, missing tables and views, missing input paths, schemas that cannot be inferred from an empty folder, ambiguous references, Delta schema mismatch, Spark 3 datetime parsing, ANSI cast errors, division by zero, numeric overflow |
 | Environment | missing classes, library version conflicts, S3 403, too many open files, Delta concurrent writes |
 | Streaming and Delta | Kafka data lost before it was read, two queries on one checkpoint, updates in a Delta streaming source, paths that are not Delta tables, files changed under a running query |
 | PySpark | crashed Python workers, driver/executor Python version mismatch, modules missing on executors, functions that capture what cannot be pickled, a lost Py4J connection to the driver, errors raised inside UDFs |

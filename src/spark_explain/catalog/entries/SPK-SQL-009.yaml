@@ -1,0 +1,29 @@
+id: SPK-SQL-009
+title: Division by zero (ANSI mode)
+category: data
+match:
+  error_class: DIVIDE_BY_ZERO
+explanation: >
+  A division in the query had a divisor of 0. With ANSI mode on (the
+  default since Spark 4.0, and on many platforms earlier) dividing by zero
+  raises an error instead of returning NULL, so one bad row stops the
+  whole query.
+causes:
+  - A ratio or average whose denominator can be 0 - counts, totals, durations or quantities that are 0 for some rows or groups.
+  - A denominator that is 0 because a join or filter left no matching rows for a group.
+  - Code moved to Spark 4.0, or to a platform with ANSI mode on, that relied on x / 0 returning NULL.
+fixes:
+  - Use try_divide(a, b), which returns NULL when b is 0, or write the case out - CASE WHEN b = 0 THEN NULL ELSE a / b END.
+  - Use NULLIF(b, 0) as the divisor when NULL is the right answer for those rows.
+  - Setting spark.sql.ansi.enabled=false brings back NULL for the whole job, but also hides other bad data; prefer fixing the division.
+docs:
+  - https://spark.apache.org/docs/latest/sql-ref-ansi-compliance.html
+  - https://spark.apache.org/docs/latest/api/sql/index.html#try_divide
+example: |
+  24/01/15 09:14:52 ERROR Executor: Exception in task 7.0 in stage 4.0 (TID 53)
+  org.apache.spark.SparkArithmeticException: [DIVIDE_BY_ZERO] Division by zero. Use `try_divide` to tolerate divisor being 0 and return NULL instead. If necessary set "spark.sql.ansi.enabled" to "false" to bypass this error. SQLSTATE: 22012
+  == SQL (line 1, position 8) ==
+  SELECT revenue / orders AS revenue_per_order FROM daily_sales
+         ^^^^^^^^^^^^^^^^
+  	at org.apache.spark.sql.errors.QueryExecutionErrors$.divideByZeroError(QueryExecutionErrors.scala:204)
+  	at org.apache.spark.sql.catalyst.expressions.GeneratedClass$GeneratedIteratorForCodegenStage1.processNext(Unknown Source)

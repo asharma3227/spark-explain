@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Catalog entries for tables or views that cannot be found, input paths that do not
+  exist, schemas that cannot be inferred because a folder has no data files, division by
+  zero and numeric overflow under ANSI mode. Each matches the messages of Spark 3.3 and
+  earlier as well as the error classes of later versions.
+
 ## 0.3.0 - 2027-01-02
 
 Reads logs from more places, reports in more ways, and knows 32 failures.
