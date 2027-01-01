@@ -1,0 +1,30 @@
+id: SPK-DAT-003
+title: NULL written to a NOT NULL column
+category: data
+match:
+  message:
+    - 'NOT NULL constraint violated for column'
+    - '^\[DELTA_NOT_NULL_CONSTRAINT_VIOLATED\]'
+extract:
+  - 'for column: (?P<column>\S+?)\.?(?=\s|$)'
+explanation: >
+  The write put a NULL into {column|a column}, which the table declares
+  NOT NULL. The table checks the constraint on every row, so the whole write
+  failed and nothing from it was committed.
+causes:
+  - Source rows with a missing value - new NULLs upstream, or a parse in PERMISSIVE mode or a try_cast that turned bad values into NULL.
+  - An outer join that left the column NULL for rows without a match.
+  - The column was renamed or dropped upstream, so it arrives empty.
+  - The write does not select the column at all, so it is filled with NULL.
+fixes:
+  - Count the offending rows before writing (df.filter(df["col"].isNull()).count()) and find where they come from.
+  - Fill a default with coalesce, or send the rows to a quarantine table instead of the main write.
+  - Check join types and keys if the NULLs come from an outer join.
+  - If NULL is now a valid value, drop the constraint - ALTER TABLE t ALTER COLUMN c DROP NOT NULL.
+docs:
+  - https://docs.delta.io/latest/delta-constraints.html
+example: |
+  24/01/15 11:05:32 ERROR Executor: Exception in task 3.0 in stage 9.0 (TID 74)
+  org.apache.spark.sql.delta.schema.DeltaInvariantViolationException: [DELTA_NOT_NULL_CONSTRAINT_VIOLATED] NOT NULL constraint violated for column: customer_id.
+  	at org.apache.spark.sql.delta.schema.DeltaInvariantViolationException$.apply(InvariantViolationException.scala:51)
+  	at org.apache.spark.sql.delta.constraints.DeltaInvariantCheckerExec.$anonfun$doExecute$3(DeltaInvariantCheckerExec.scala:87)

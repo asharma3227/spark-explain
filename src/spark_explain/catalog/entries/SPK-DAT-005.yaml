@@ -1,0 +1,36 @@
+id: SPK-DAT-005
+title: Two columns with the same name
+category: schema
+match:
+  exception: AnalysisException
+  message:
+    - '^\[COLUMN_ALREADY_EXISTS\]'
+    - 'Found duplicate column\(s\)'
+extract:
+  - 'The column `(?P<column>[^`]+)` already exists'
+  - 'Found duplicate column\(s\) [^:]*: `(?P<column>[^`]+)`'
+explanation: >
+  The data has two columns named {column|the same name}. A table or file
+  cannot store two columns with one name, so Spark refuses to write (or
+  read) it. With spark.sql.caseSensitive=false (the default), names that
+  differ only in case count as the same name.
+causes:
+  - A join on a condition (df1.id == df2.id) keeps the key from both sides, and the result is written or selected with *.
+  - Both inputs to a join have other columns with the same name, such as updated_at or source.
+  - A rename or withColumn gave a column a name another column already has.
+  - A CSV header or JSON data repeats a name, or has two names that differ only in case.
+fixes:
+  - Join on the column names instead of a condition (df1.join(df2, ["id"])) so the key appears once.
+  - Drop or rename the duplicate from one side before the join, or select the columns you need with aliases.
+  - Rename clashing headers when reading files, or pass an explicit schema.
+  - For names that differ only in case, rename one of them; turning on spark.sql.caseSensitive affects the whole job.
+docs:
+  - https://spark.apache.org/docs/latest/sql-error-conditions.html
+  - https://spark.apache.org/docs/latest/sql-ref-syntax-qry-select-join.html
+example: |
+  Traceback (most recent call last):
+    File "/app/jobs/enrich_orders.py", line 33, in <module>
+      enriched.write.mode("overwrite").saveAsTable("gold.orders_enriched")
+    File "/usr/lib/spark/python/lib/pyspark.zip/pyspark/errors/exceptions/captured.py", line 185, in deco
+      raise converted from None
+  pyspark.errors.exceptions.captured.AnalysisException: [COLUMN_ALREADY_EXISTS] The column `customer_id` already exists. Choose another name or rename the existing column. SQLSTATE: 42711

@@ -1,0 +1,37 @@
+id: SPK-DAT-001
+title: Parquet column type differs from the schema being read
+category: schema
+match:
+  message:
+    - 'Parquet column cannot be converted'
+    - 'Data type mismatches when reading Parquet column'
+extract:
+  - 'Column: \[(?P<column>[^\]]+)\], Expected: (?P<expected>[^,]+), Found: (?P<found>\S+)'
+  - 'Parquet column (?P<column>\S+?)\. Expected Spark type "?(?P<expected>[^",]+)"?, actual Parquet type "?(?P<found>[^".\s]+)'
+  - 'in file (?P<file>\S+?)\.(?=\s)'
+  - 'reading file (?P<file>\S+?)\.(?=\s)'
+explanation: >
+  Spark expected column {column|a column} to be {expected|one type}, but a
+  Parquet file stores it as {found|another type}. The schema Spark reads
+  with - from the table, a schema you passed, or the first files it looked
+  at - does not match every file, so the read fails on the first file that
+  disagrees: {file|see the file named in the error}.
+causes:
+  - The column's type changed over time (INT to BIGINT, FLOAT to DOUBLE, a DECIMAL's precision) and older files were never rewritten.
+  - Two writers, or two versions of one job, wrote the same folder with different types.
+  - The table's schema in the metastore was altered without rewriting the data.
+  - A schema passed to the reader does not match what is in the files.
+fixes:
+  - Read the file named in the error on its own and print its schema (spark.read.parquet(path).printSchema()) to see which partitions have the old type.
+  - Rewrite those partitions with the type the table expects, casting the column as you write.
+  - Until then, read the old and new partitions separately, cast the column to one type, and union them.
+  - Turning off spark.sql.parquet.enableVectorizedReader lets the slower row-based reader handle some widening conversions; treat it as a stopgap, not a fix.
+docs:
+  - https://spark.apache.org/docs/latest/sql-data-sources-parquet.html
+  - https://spark.apache.org/docs/latest/sql-error-conditions.html
+example: |
+  24/01/15 07:12:40 WARN TaskSetManager: Lost task 12.0 in stage 3.0 (TID 41) (10.0.3.17 executor 4): org.apache.spark.sql.execution.QueryExecutionException: Parquet column cannot be converted in file s3://acme-lake/silver/orders/dt=2023-06-01/part-00012-3f1c.snappy.parquet. Column: [amount], Expected: double, Found: INT64
+  	at org.apache.spark.sql.errors.QueryExecutionErrors$.unsupportedSchemaColumnConvertError(QueryExecutionErrors.scala:706)
+  	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.nextIterator(FileScanRDD.scala:278)
+  Caused by: org.apache.spark.sql.execution.datasources.SchemaColumnConvertNotSupportedException
+  	at org.apache.spark.sql.execution.datasources.parquet.ParquetVectorUpdaterFactory.constructConvertNotSupportedException(ParquetVectorUpdaterFactory.java:1136)

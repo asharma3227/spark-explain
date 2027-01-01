@@ -1,0 +1,29 @@
+id: SPK-DAT-004
+title: Duplicate key while building a map
+category: data
+match:
+  message:
+    - '^\[DUPLICATED_MAP_KEY\]'
+    - 'Duplicate map key .+ was found'
+extract:
+  - 'Duplicate map key (?P<key>.+?) was found'
+explanation: >
+  A map was built from data that has the key {key|one key} more than once.
+  By default (spark.sql.mapKeyDedupPolicy=EXCEPTION) Spark refuses to pick
+  one of the values for you.
+causes:
+  - map_from_arrays, map_from_entries, str_to_map or map() built from rows that repeat a key.
+  - A join or explode upstream that duplicates the rows collected into the map.
+  - JSON objects with a repeated key read into a MapType column.
+fixes:
+  - Remove the duplicates before building the map - aggregate by key first and keep the value you want (first, last, max).
+  - Find the rows with repeats by comparing size(array_distinct(keys)) with size(keys).
+  - If the last value should win, set spark.sql.mapKeyDedupPolicy=LAST_WIN; make sure that is really the value you want.
+docs:
+  - https://spark.apache.org/docs/latest/sql-error-conditions.html
+  - https://spark.apache.org/docs/latest/configuration.html#runtime-sql-configuration
+example: |
+  24/01/15 13:47:05 ERROR Executor: Exception in task 5.0 in stage 2.0 (TID 19)
+  org.apache.spark.SparkRuntimeException: [DUPLICATED_MAP_KEY] Duplicate map key country was found, please check the input data. If you want to remove the duplicated keys, you can set "spark.sql.mapKeyDedupPolicy" to "LAST_WIN" so that the key inserted at last takes precedence. SQLSTATE: 23505
+  	at org.apache.spark.sql.errors.QueryExecutionErrors$.duplicateMapKeyFoundError(QueryExecutionErrors.scala:1189)
+  	at org.apache.spark.sql.catalyst.util.ArrayBasedMapBuilder.put(ArrayBasedMapBuilder.scala:74)

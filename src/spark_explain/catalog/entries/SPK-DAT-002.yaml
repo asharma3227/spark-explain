@@ -1,0 +1,33 @@
+id: SPK-DAT-002
+title: Malformed CSV or JSON record in FAILFAST mode
+category: data
+match:
+  message:
+    - '^\[MALFORMED_RECORD_IN_PARSING'
+    - 'Malformed records are detected in record parsing'
+extract:
+  - 'Parse Mode: (?P<mode>\w+)'
+explanation: >
+  The CSV or JSON reader met a record it could not parse with the schema it
+  was given, and the read is in {mode|FAILFAST} mode, which stops the job at
+  the first bad record instead of returning NULLs for it.
+causes:
+  - The schema does not match the data - a column of the wrong type, or CSV columns in a different order from the schema.
+  - JSON records that span several lines, read without multiLine=true.
+  - CSV values with embedded newlines, quotes or delimiters, read without the right multiLine, quote or escape options.
+  - The wrong delimiter or encoding, a repeated header row in the middle of a file, or a truncated file.
+fixes:
+  - Find the bad records - read with mode PERMISSIVE and a _corrupt_record string column in the schema (columnNameOfCorruptRecord), then look at the rows where it is not NULL.
+  - Set the reader options the files need - multiLine, quote, escape, sep, encoding - and check them on a sample.
+  - Fix the schema to match the data, or read everything as strings first and cast with try_cast.
+  - Keep FAILFAST if bad input must stop the pipeline, but send the bad records somewhere you can inspect them (badRecordsPath on Databricks).
+docs:
+  - https://spark.apache.org/docs/latest/sql-data-sources-csv.html
+  - https://spark.apache.org/docs/latest/sql-data-sources-json.html
+example: |
+  24/01/15 08:20:11 ERROR Executor: Exception in task 0.0 in stage 1.0 (TID 1)
+  org.apache.spark.SparkException: [MALFORMED_RECORD_IN_PARSING.WITHOUT_SUGGESTION] Malformed records are detected in record parsing: [null,null,null]. Parse Mode: FAILFAST. To process malformed records as null result, try setting the option 'mode' as 'PERMISSIVE'. SQLSTATE: 22023
+  	at org.apache.spark.sql.errors.QueryExecutionErrors$.malformedRecordsDetectedInRecordParsingError(QueryExecutionErrors.scala:1764)
+  	at org.apache.spark.sql.catalyst.util.FailureSafeParser.parse(FailureSafeParser.scala:82)
+  Caused by: org.apache.spark.sql.catalyst.util.BadRecordException: java.lang.NumberFormatException: For input string: "12,50"
+  	at org.apache.spark.sql.catalyst.csv.UnivocityParser.org$apache$spark$sql$catalyst$csv$UnivocityParser$$convert(UnivocityParser.scala:365)

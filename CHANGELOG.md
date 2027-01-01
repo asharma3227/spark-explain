@@ -6,6 +6,9 @@
   exist, schemas that cannot be inferred because a folder has no data files, division by
   zero and numeric overflow under ANSI mode. Each matches the messages of Spark 3.3 and
   earlier as well as the error classes of later versions.
+- Catalog entries for data problems: a Parquet column whose type differs from the schema
+  being read, malformed CSV or JSON records in FAILFAST mode, NULLs written to NOT NULL
+  columns, duplicate map keys and two columns with the same name.
 
 ## 0.3.0 - 2027-01-02
 
