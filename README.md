@@ -152,7 +152,19 @@ the whole log; named groups in `extract` patterns fill `{placeholders}` in the t
 entry carries an example log, and `spark-explain catalog check` verifies that each entry
 explains its own example ahead of every other entry.
 
-The 0.1 catalog covers:
+To browse the catalog without opening the files:
+
+```bash
+spark-explain catalog list                       # every entry
+spark-explain catalog list --category memory     # one category
+spark-explain catalog list delta checkpoint      # entries that mention every word
+spark-explain catalog show SPK-MEM-003           # rules, explanation, causes, fixes, example
+spark-explain catalog show SPK-MEM-003 -f yaml   # the file itself, to copy for a new entry
+```
+
+Both take `--catalog DIR` to include your own entries, and `-f json` for scripts.
+
+The catalog covers:
 
 | Area | Entries |
 | --- | --- |

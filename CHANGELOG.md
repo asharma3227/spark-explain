@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `spark-explain catalog list` lists the entries, by category or by the words they
+  contain, and `catalog show ID` prints one entry - its match rules in words, the values
+  it pulls out, its explanation, causes, fixes and example - or its YAML file to copy.
 - Catalog entries for tables or views that cannot be found, input paths that do not
   exist, schemas that cannot be inferred because a folder has no data files, division by
   zero and numeric overflow under ANSI mode. Each matches the messages of Spark 3.3 and

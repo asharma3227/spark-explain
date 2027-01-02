@@ -12,6 +12,15 @@ from . import __version__
 from .analysis import Analysis, analyze
 from .batch import analyze_each, render_each_json, render_each_markdown, render_each_text
 from .catalog import CATEGORIES, ID_PATTERN, CatalogError, load_catalog, load_folder
+from .catalog_view import (
+    close_ids,
+    entry_yaml,
+    find_entries,
+    render_entry,
+    render_entry_json,
+    render_list,
+    render_list_json,
+)
 from .config import ConfigError, load_config
 from .draft import DraftError, draft_entry
 from .excerpt import build_excerpt
@@ -136,6 +145,29 @@ def build_catalog_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="check only the entries from --catalog folders (they are still matched against the whole catalog)",
     )
+    listing = sub.add_parser(
+        "list",
+        help="list the entries, by category or by words they contain",
+        description="List catalog entries. Words narrow the list to entries whose id, title, explanation, "
+        "causes or fixes contain every word.",
+    )
+    listing.add_argument("words", nargs="*", metavar="WORD", help="only entries that contain every word")
+    listing.add_argument("--category", choices=CATEGORIES, help="only entries in this category")
+    listing.add_argument("-f", "--format", choices=("text", "json"), default="text", help="output format")
+    _add_catalog_option(listing)
+    show = sub.add_parser(
+        "show",
+        help="show one entry: what it matches, its explanation, causes, fixes and example",
+    )
+    show.add_argument("id", metavar="ID", help="entry id, such as SPK-MEM-001")
+    show.add_argument(
+        "-f",
+        "--format",
+        choices=("text", "json", "yaml"),
+        default="text",
+        help="output format; yaml prints the entry's file as written, to copy as a starting point",
+    )
+    _add_catalog_option(show)
     new = sub.add_parser(
         "new",
         help="draft an entry for the root cause of a log, to fill in and add to a catalog folder",
@@ -162,10 +194,16 @@ def catalog_main(argv: list[str]) -> int:
     dirs = catalog_dirs(args.catalog)
     try:
         catalog = load_catalog(dirs)
-        only = {e.id for d in dirs for e in load_folder(d)} if args.extra_only else None
+        only = {e.id for d in dirs for e in load_folder(d)} if getattr(args, "extra_only", False) else None
     except CatalogError as exc:
         print(f"{PROG}: error: bad catalog entry: {exc}", file=sys.stderr)
         return EXIT_ERROR
+    if args.command == "list":
+        entries = find_entries(catalog, args.words, args.category)
+        sys.stdout.write(render_list_json(entries) if args.format == "json" else render_list(entries, len(catalog)))
+        return EXIT_OK
+    if args.command == "show":
+        return show_entry(catalog, args.id.upper(), args.format)
     results = check_catalog(catalog, only)
     for r in results:
         note = f"  {r.problem}" if r.problem else ""
@@ -174,6 +212,22 @@ def catalog_main(argv: list[str]) -> int:
     skipped = sum(r.outcome == SKIPPED for r in results)
     print(f"{len(results)} entries: {len(results) - failed - skipped} ok, {failed} failed, {skipped} without an example")
     return EXIT_ERROR if failed else EXIT_OK
+
+
+def show_entry(catalog, entry_id: str, fmt: str) -> int:
+    entry = catalog.get(entry_id)
+    if entry is None:
+        close = close_ids(catalog, entry_id)
+        hint = f"; did you mean {' or '.join(close)}?" if close else "; see spark-explain catalog list"
+        print(f"{PROG}: error: no catalog entry {entry_id}{hint}", file=sys.stderr)
+        return EXIT_ERROR
+    if fmt == "json":
+        sys.stdout.write(render_entry_json(entry))
+    elif fmt == "yaml":
+        sys.stdout.write(entry_yaml(entry))
+    else:
+        sys.stdout.write(render_entry(entry))
+    return EXIT_OK
 
 
 def new_entry_main(args: argparse.Namespace) -> int:

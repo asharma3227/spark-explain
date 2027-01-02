@@ -17,8 +17,13 @@ title, explanation, causes and fixes as TODO. Check everything it wrote - the ru
 starting point, and redaction only catches the usual suspects - then work through the
 steps below.
 
+Before writing one, search for an entry that already covers the failure -
+`spark-explain catalog list <words>` - and read a close one with `catalog show ID` to see
+how its rules and text are put together.
+
 1. Pick an id: `SPK-<AREA>-<NNN>`, using an existing area (`MEM`, `SHF`, `BRD`, `SER`,
-   `SQL`, `ENV`) or a new short one, and the next free number. Name the file after the id:
+   `SQL`, `DAT`, `CLU`, `ENV`, `PY`, `STR`, `DLT`, `JVM`) or a new short one, and the next
+   free number. Name the file after the id:
    `src/spark_explain/catalog/entries/SPK-SHF-004.yaml`.
 2. Write the match rules as tightly as you can:
    - `error_class` when Spark gives one (it matches the class and its sub-classes);
