@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [docs/catalog.md](docs/catalog.md): every catalog entry, grouped by category, with its
+  match rules, explanation, causes, fixes and links. `spark-explain catalog docs`
+  generates it, and a test fails when it is out of date.
 - Memory stays bounded on very large logs. The first 100,000 lines of each log are all
   kept; after that, routine INFO and DEBUG lines that cannot be evidence are skipped as
   they are read, with two lines of context kept before each line that stays. The report

@@ -179,7 +179,9 @@ spark-explain catalog show SPK-MEM-003           # rules, explanation, causes, f
 spark-explain catalog show SPK-MEM-003 -f yaml   # the file itself, to copy for a new entry
 ```
 
-Both take `--catalog DIR` to include your own entries, and `-f json` for scripts.
+Both take `--catalog DIR` to include your own entries, and `-f json` for scripts. The
+whole catalog is also in [docs/catalog.md](docs/catalog.md), generated from the entries
+by `spark-explain catalog docs`.
 
 The catalog covers:
 

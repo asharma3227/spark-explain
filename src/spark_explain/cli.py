@@ -13,6 +13,7 @@ from .analysis import Analysis, analyze
 from .batch import analyze_each, render_each_json, render_each_markdown, render_each_text
 from .catalog import CATEGORIES, ID_PATTERN, CatalogError, load_catalog, load_folder
 from .catalog_view import (
+    REFERENCE_PATH,
     close_ids,
     entry_yaml,
     find_entries,
@@ -20,6 +21,7 @@ from .catalog_view import (
     render_entry_json,
     render_list,
     render_list_json,
+    render_reference,
 )
 from .config import ConfigError, load_config
 from .draft import DraftError, draft_entry
@@ -192,6 +194,14 @@ def build_catalog_parser() -> argparse.ArgumentParser:
         help="output format; yaml prints the entry's file as written, to copy as a starting point",
     )
     _add_catalog_option(show)
+    docs = sub.add_parser(
+        "docs",
+        help="write the catalog reference in Markdown",
+        description=f"Write every entry as Markdown, grouped by category. The repository keeps this at "
+        f"{REFERENCE_PATH}, and a test fails when it is out of date.",
+    )
+    docs.add_argument("-o", "--output", metavar="FILE", help="write to FILE instead of standard output")
+    _add_catalog_option(docs)
     new = sub.add_parser(
         "new",
         help="draft an entry for the root cause of a log, to fill in and add to a catalog folder",
@@ -228,6 +238,8 @@ def catalog_main(argv: list[str]) -> int:
         return EXIT_OK
     if args.command == "show":
         return show_entry(catalog, args.id.upper(), args.format)
+    if args.command == "docs":
+        return EXIT_OK if write_report(render_reference(catalog, CATEGORIES), args.output) else EXIT_ERROR
     results = check_catalog(catalog, only, strict=args.strict)
     for r in results:
         note = f"  {r.problem}" if r.problem else ""

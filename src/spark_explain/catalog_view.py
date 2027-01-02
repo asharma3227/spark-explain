@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .catalog import Catalog, Entry, Match, builtin_folder
+from .matcher import MatchResult
 
 WIDTH = 88
 
@@ -147,3 +148,102 @@ def entry_yaml(entry: Entry) -> str:
     if is_builtin(entry):
         return (builtin_folder() / Path(entry.origin).name).read_text(encoding="utf-8")
     return Path(entry.origin).read_text(encoding="utf-8")
+
+
+# The reference page: every entry, grouped by category, for reading on GitHub.
+
+REFERENCE_PATH = "docs/catalog.md"
+
+
+def _code(text: str) -> str:
+    """A Markdown code span that survives backticks inside ``text``."""
+    longest = max((len(run) for run in _backtick_runs(text)), default=0)
+    fence = "`" * (longest + 1)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def _backtick_runs(text: str) -> list[str]:
+    runs, current = [], ""
+    for ch in text:
+        if ch == "`":
+            current += ch
+        elif current:
+            runs.append(current)
+            current = ""
+    if current:
+        runs.append(current)
+    return runs
+
+
+def _md(text: str) -> str:
+    """Prose with Markdown's active characters escaped; code spans are left alone."""
+    parts = text.split("`")
+    for i in range(0, len(parts), 2):  # outside code spans
+        parts[i] = (
+            parts[i].replace("\\", "\\\\").replace("*", "\\*").replace("_", "\\_").replace("<", "&lt;")
+        )
+    return "`".join(parts)
+
+
+def _filled(entry: Entry, text: str) -> str:
+    """Placeholders as a reader sees them without a log: the fallback text, or <name>."""
+    return " ".join(MatchResult(entry, None, None, 0).render(text).split())  # type: ignore[arg-type]
+
+
+def _anchor(heading: str) -> str:
+    """The anchor GitHub gives a heading."""
+    slug = "".join(ch for ch in heading.lower() if ch.isalnum() or ch in " -_")
+    return slug.replace(" ", "-")
+
+
+def _match_md(match: Match) -> str:
+    parts = []
+    if match.error_class:
+        parts.append("error class " + " or ".join(_code(c) for c in match.error_class))
+    if match.exception:
+        parts.append("exception " + " or ".join(_code(e) for e in match.exception))
+    if match.message:
+        parts.append("message matches " + " or ".join(_code(p.pattern) for p in match.message))
+    if match.text:
+        parts.append("log contains " + " or ".join(_code(p.pattern) for p in match.text))
+    return ", and ".join(parts)
+
+
+def render_reference(catalog: Catalog, categories: tuple[str, ...]) -> str:
+    """Markdown for every entry, grouped by category in ``categories`` order."""
+    by_category: dict[str, list[Entry]] = {c: [] for c in categories}
+    for entry in catalog:
+        by_category.setdefault(entry.category, []).append(entry)
+    used = [c for c, entries in by_category.items() if entries]
+
+    def heading(entry: Entry) -> str:
+        return f"{entry.id}: {entry.title}"
+
+    out = [
+        "# Catalog reference",
+        "",
+        f"All {len(catalog)} entries of the built-in catalog, grouped by category. This page is generated",
+        "from `src/spark_explain/catalog/entries/` by `spark-explain catalog docs -o docs/catalog.md`;",
+        "edit the entries, not this page. Text in the form `<name>` is filled from the log.",
+        "",
+        "| Category | Entries |",
+        "| --- | --- |",
+    ]
+    for category in used:
+        links = ", ".join(f"[{e.id}](#{_anchor(heading(e))})" for e in by_category[category])
+        out.append(f"| {category} | {links} |")
+    for category in used:
+        out += ["", f"## {category.capitalize()}"]
+        for entry in by_category[category]:
+            out += ["", f"### {_md(heading(entry))}", ""]
+            out.append(f"Matches when: {_match_md(entry.match)}.")
+            out += ["", _md(_filled(entry, entry.explanation))]
+            if entry.causes:
+                out += ["", "**Likely causes**", ""]
+                out += [f"- {_md(_filled(entry, c))}" for c in entry.causes]
+            out += ["", "**Fixes**", ""]
+            out += [f"{n}. {_md(_filled(entry, f))}" for n, f in enumerate(entry.fixes, 1)]
+            if entry.docs:
+                out += ["", "**Docs:** " + ", ".join(f"<{url}>" for url in entry.docs)]
+    return "\n".join(out) + "\n"
