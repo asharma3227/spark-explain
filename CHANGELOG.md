@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `catalog check --strict` also checks how each entry is written - no TODO text, every
+  extracted value used, two or more fixes, https docs links, and no emails, keys or
+  credentials in the example. CI runs it, and it caught an unused value and an overlong
+  title in the built-in catalog.
 - `spark-explain catalog list` lists the entries, by category or by the words they
   contain, and `catalog show ID` prints one entry - its match rules in words, the values
   it pulls out, its explanation, causes, fixes and example - or its YAML file to copy.

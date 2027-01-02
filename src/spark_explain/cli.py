@@ -145,6 +145,12 @@ def build_catalog_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="check only the entries from --catalog folders (they are still matched against the whole catalog)",
     )
+    check.add_argument(
+        "--strict",
+        action="store_true",
+        help="also check how each entry is written: no TODO text, every extracted value used, two or more "
+        "fixes, https docs links, and an example with no emails, keys or credentials",
+    )
     listing = sub.add_parser(
         "list",
         help="list the entries, by category or by words they contain",
@@ -204,7 +210,7 @@ def catalog_main(argv: list[str]) -> int:
         return EXIT_OK
     if args.command == "show":
         return show_entry(catalog, args.id.upper(), args.format)
-    results = check_catalog(catalog, only)
+    results = check_catalog(catalog, only, strict=args.strict)
     for r in results:
         note = f"  {r.problem}" if r.problem else ""
         print(f"{r.outcome:<5} {r.entry.id}  {r.entry.title}{note}")

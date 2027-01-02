@@ -42,13 +42,15 @@ how its rules and text are put together.
 6. Run the checks:
 
    ```bash
-   spark-explain catalog check
+   spark-explain catalog check --strict
    python -m pytest
    ```
 
    `catalog check` fails if your example is not explained by your entry, or if it is
    explained by another entry first - in that case one of the two match rules is too
-   loose.
+   loose. `--strict` (what CI runs) also fails on TODO text left from a draft, an
+   extracted value the text never uses, fewer than two fixes, missing or non-https docs
+   links, and an example that still contains an email address, key or credential.
 
 Keep one failure per entry. If two different problems share an exception type (for
 example two causes of `FileNotFoundException`), give each its own entry with a `message`

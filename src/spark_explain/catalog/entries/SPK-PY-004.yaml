@@ -1,5 +1,5 @@
 id: SPK-PY-004
-title: A function sent to the executors captures something that cannot be shipped
+title: A Python function captures something that cannot be pickled
 category: serialization
 match:
   exception: [RuntimeError, PicklingError, PySparkRuntimeError, PySparkPicklingError, PythonException]

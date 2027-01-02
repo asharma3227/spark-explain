@@ -5,7 +5,7 @@ match:
   message: '^Task not serializable'
 extract:
   - 'NotSerializableException: (?P<class>\S+)'
-  - '- field \(class: (?P<owner>[^,]+), name: (?P<field>[^,]+), type:'
+  - '- field \(class: [^,]+, name: (?P<field>[^,]+), type:'
 explanation: >
   Spark serializes the functions you pass to map, filter, foreach or a UDF
   and sends them to the executors. One of them refers to an object of class

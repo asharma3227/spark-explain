@@ -25,7 +25,7 @@ jobs:
       - name: Test
         run: python -m pytest
       - name: Check the catalog
-        run: spark-explain catalog check
+        run: spark-explain catalog check --strict
       - name: Explain a sample log
         run: |
           spark-explain tests/fixtures/executor_oom.log
