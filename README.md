@@ -59,6 +59,7 @@ spark-explain --format json driver.log    # machine-readable report
 | `--catalog DIR` | Add a folder of your own catalog entries (repeatable, or set `SPARK_EXPLAIN_CATALOG`). |
 | `--each` | Analyse every log on its own (each file, each YARN container) and print a table of root causes, grouped. |
 | `--top N` | How many other findings to list after the root cause (default 5). |
+| `--keep-lines N` | Keep every line of the first N lines of each log (default 100,000); after that, skip routine INFO and DEBUG lines that cannot be evidence. `0` keeps everything. |
 | `--ai`, `--ai-always` | Ask the configured provider for a suggestion when the catalog has no answer (or always). |
 | `--dry-run` | Print the exact request a provider would receive; send nothing. |
 
@@ -93,6 +94,22 @@ merged, ignoring task ids, hosts and numbers, and counted. Findings are then sco
 specific errors beat wrappers, error classes beat plain messages, `ERROR` beats `WARN`,
 shutdown noise after the failure counts for little, and a container kill beats the job
 abort it caused.
+
+### Large logs
+
+Logs are read line by line, gzip included, and memory stays bounded: after the first
+100,000 lines of each log, routine INFO and DEBUG lines are skipped as they are read
+unless they can be evidence (an exception, an exit code, a kill, a lost executor). Warnings,
+errors, their stack frames and two lines of context before each are always kept, and
+line numbers still point at the original file. From `benchmarks/large_log.py`, a
+1,000,000-line (127 MiB) driver log with an executor OOM near the end:
+
+| Lines kept | Time | Peak memory | Root cause |
+| --- | ---: | ---: | --- |
+| first 100,000, then evidence (default) | 10.8 s | 32 MiB | SPK-MEM-001 |
+| all (`--keep-lines 0`) | 13.9 s | 326 MiB | SPK-MEM-001 |
+
+Times are with memory tracing on, which slows Python down; without it both are faster.
 
 ## In GitHub Actions
 

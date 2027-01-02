@@ -10,6 +10,12 @@ removed and the usual log4j / ISO-8601 prefix (timestamp, level, logger) is
 split off, so a stack frame or exception header looks the same whether it
 came from a driver log, an executor's stderr or a copy-paste from a notebook.
 The original line number is kept so reports can point back at the file.
+
+Memory stays bounded on very large logs: the first ``KEEP_ALL_LINES`` lines
+of each input are all kept, and after that routine INFO, DEBUG and TRACE
+lines are dropped as they are read unless they can be evidence of a failure.
+Warnings, errors, the lines that continue them (stack frames, tracebacks)
+and two lines of context before each kept line are always kept.
 """
 
 from __future__ import annotations
@@ -18,6 +24,7 @@ import gzip
 import io
 import re
 import sys
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Iterable, Iterator
@@ -27,6 +34,20 @@ STDIN_NAME = "<stdin>"
 
 # How much of a file to sniff when deciding whether it is text.
 _SNIFF_BYTES = 8192
+
+# Lines of each input kept whatever they say; 0 keeps every line.
+KEEP_ALL_LINES = 100_000
+_QUIET_LEVELS = frozenset({"INFO", "DEBUG", "TRACE"})
+_CONTEXT_LINES = 2
+# Unprefixed lines kept after a kept line: frames, tracebacks, multi-line messages.
+_MAX_CONTINUATION = 1000
+# Words that make a routine line worth keeping: exceptions, exit codes, kills,
+# lost executors and the other things the signal and trace parsers look for.
+_EVIDENCE = re.compile(
+    r"Exception|Error|Caused by|Traceback|[Ee]xit ?(?:code|status)|exitCode|[Kk]illed|[Ff]ailed|FAILED"
+    r"|Lost (?:task|executor)|[Hh]eartbeat|Initial job has not accepted|No space left|Job aborted"
+    r"|^Container: container_|^LogType:|^Log ?Contents:|^End of LogType:"
+)
 
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[()][0-9A-Za-z]")
 
@@ -87,9 +108,23 @@ class Log:
 
     source: str
     lines: list[Line] = field(default_factory=list)
+    read: int | None = None  # lines read, when some may have been skipped
 
     def __len__(self) -> int:
         return len(self.lines)
+
+    @property
+    def skipped(self) -> int:
+        """Routine lines dropped while reading (see ``KEEP_ALL_LINES``)."""
+        if self.read is not None:
+            return self.read - len(self.lines)
+        if not self.lines:  # a part of a split log: count the gaps in its line numbers
+            return 0
+        return self.lines[-1].number - self.lines[0].number + 1 - len(self.lines)
+
+    @property
+    def total(self) -> int:
+        return len(self.lines) + self.skipped
 
 
 def clean_line(raw: str) -> tuple[str, str | None]:
@@ -121,11 +156,32 @@ def _strip_prefix(text: str) -> tuple[str, str | None]:
     return text, None
 
 
-def parse_lines(source: str, raw_lines: Iterable[str], start: int = 1) -> Log:
+def parse_lines(source: str, raw_lines: Iterable[str], start: int = 1, keep_all: int = KEEP_ALL_LINES) -> Log:
+    """Clean each line; past the first ``keep_all`` lines, drop routine ones."""
     log = Log(source)
+    context: deque[Line] = deque(maxlen=_CONTEXT_LINES)
+    continuation = 0  # unprefixed lines kept since the last prefixed kept line; -1 after a dropped line
+    read = 0
     for number, raw in enumerate(raw_lines, start=start):
+        read += 1
         text, level = clean_line(raw)
-        log.lines.append(Line(source, number, text, level))
+        line = Line(source, number, text, level)
+        if not keep_all or read <= keep_all:
+            log.lines.append(line)
+            continue
+        if level is None and 0 <= continuation < _MAX_CONTINUATION and text:
+            keep, continuation = True, continuation + 1
+        elif (level is not None and level not in _QUIET_LEVELS) or _EVIDENCE.search(text):
+            keep, continuation = True, 0
+        else:
+            keep, continuation = False, -1
+        if keep:
+            log.lines.extend(context)
+            context.clear()
+            log.lines.append(line)
+        else:
+            context.append(line)
+    log.read = read
     return log
 
 
@@ -203,16 +259,18 @@ def _files_in(folder: Path) -> Iterator[Path]:
             yield path
 
 
-def read_file(path: Path, source: str | None = None) -> Log:
+def read_file(path: Path, source: str | None = None, keep_all: int = KEEP_ALL_LINES) -> Log:
     with _open_text(path) as fh:
-        return parse_lines(source or str(path), fh)
+        return parse_lines(source or str(path), fh, keep_all=keep_all)
 
 
-def read_stream(stream: IO[str], source: str = STDIN_NAME) -> Log:
-    return parse_lines(source, stream)
+def read_stream(stream: IO[str], source: str = STDIN_NAME, keep_all: int = KEEP_ALL_LINES) -> Log:
+    return parse_lines(source, stream, keep_all=keep_all)
 
 
-def read_inputs(names: Iterable[str], stdin: IO[str] | None = None) -> list[Log]:
+def read_inputs(
+    names: Iterable[str], stdin: IO[str] | None = None, keep_all: int = KEEP_ALL_LINES
+) -> list[Log]:
     """Read every named input. Folders are searched recursively.
 
     Files inside a folder that look binary (they contain NUL bytes and are
@@ -222,14 +280,14 @@ def read_inputs(names: Iterable[str], stdin: IO[str] | None = None) -> list[Log]
     logs: list[Log] = []
     for name in names:
         if name == STDIN:
-            logs.extend(expand(read_stream(stdin if stdin is not None else sys.stdin)))
+            logs.extend(expand(read_stream(stdin if stdin is not None else sys.stdin, keep_all=keep_all)))
             continue
         path = Path(name)
         if path.is_dir():
             for child in _files_in(path):
                 if not _is_gzip(child) and _looks_binary(child):
                     continue
-                logs.extend(expand(read_file(child)))
+                logs.extend(expand(read_file(child, keep_all=keep_all)))
         else:
-            logs.extend(expand(read_file(path)))
+            logs.extend(expand(read_file(path, keep_all=keep_all)))
     return logs

@@ -24,7 +24,7 @@ from .catalog_view import (
 from .config import ConfigError, load_config
 from .draft import DraftError, draft_entry
 from .excerpt import build_excerpt
-from .ingest import read_inputs
+from .ingest import KEEP_ALL_LINES, read_inputs
 from .matcher import explain
 from .report import render_json, render_text
 from .report_html import render_each_html, render_html
@@ -54,6 +54,16 @@ class _Parser(argparse.ArgumentParser):
     def error(self, message: str):  # type: ignore[override]
         self.print_usage(sys.stderr)
         self.exit(EXIT_ERROR, f"{self.prog}: error: {message}\n")
+
+
+def _non_negative(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {value!r}") from None
+    if number < 0:
+        raise argparse.ArgumentTypeError("must be 0 or more")
+    return number
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -93,6 +103,14 @@ def build_parser() -> argparse.ArgumentParser:
         default=5,
         metavar="N",
         help="how many other findings to list after the root cause (default: 5)",
+    )
+    parser.add_argument(
+        "--keep-lines",
+        type=_non_negative,
+        default=KEEP_ALL_LINES,
+        metavar="N",
+        help=f"keep every line of the first N lines of each log; after that, skip routine INFO and DEBUG "
+        f"lines that cannot be evidence, so memory stays bounded (default: {KEEP_ALL_LINES:,}; 0 keeps all)",
     )
     ai = parser.add_argument_group(
         "suggestions",
@@ -366,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--each cannot be combined with --ai, --ai-always or --dry-run")
     try:
         names = check_inputs(args.logs)
-        logs = read_inputs(names)
+        logs = read_inputs(names, keep_all=args.keep_lines)
     except UsageError as exc:
         print(f"{PROG}: error: {exc}", file=sys.stderr)
         return EXIT_ERROR

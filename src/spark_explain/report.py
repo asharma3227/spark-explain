@@ -89,6 +89,7 @@ def to_dict(
         "status": status(explained),
         "sources": analysis.sources,
         "lines": analysis.line_count,
+        "lines_skipped": analysis.skipped_lines,
         "root_cause": _finding_dict(explained[0]) if explained else None,
         "suggestion": _suggestion_dict(suggestion, provider) if suggestion else None,
         "other_findings": [_finding_dict(item) for item in explained[1:]],
@@ -123,7 +124,8 @@ def _where(f: Finding) -> str:
 def _header(analysis: Analysis) -> str:
     n = len(analysis.sources)
     what = analysis.sources[0] if n == 1 else f"{n} logs"
-    return f"spark-explain {__version__}: {what}, {analysis.line_count:,} lines"
+    skipped = f" ({analysis.skipped_lines:,} routine lines skipped)" if analysis.skipped_lines else ""
+    return f"spark-explain {__version__}: {what}, {analysis.line_count:,} lines{skipped}"
 
 
 def _known_issue(match: MatchResult, width: int) -> list[str]:

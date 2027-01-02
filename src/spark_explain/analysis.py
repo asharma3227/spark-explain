@@ -158,6 +158,8 @@ class Analysis:
     exceptions: list[ExceptionRecord] = field(default_factory=list)
     signals: list[sig.Signal] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
+    total_lines: int = 0  # lines read, including routine ones skipped while reading
+    skipped_lines: int = 0
 
     @property
     def root_cause(self) -> Finding | None:
@@ -165,7 +167,7 @@ class Analysis:
 
     @property
     def line_count(self) -> int:
-        return len(self.lines)
+        return self.total_lines or len(self.lines)
 
 
 def _shorten(text: str, limit: int = 240) -> str:
@@ -241,6 +243,8 @@ def analyze(logs: list[Log]) -> Analysis:
     result = Analysis(sources=[log.source for log in logs], lines=[])
     for log in logs:
         result.lines.extend(log.lines)
+        result.total_lines += log.total
+        result.skipped_lines += log.skipped
         result.exceptions.extend(find_exceptions(log.lines))
         result.signals.extend(sig.find(log.lines))
     result.findings = rank(result.exceptions, result.signals)

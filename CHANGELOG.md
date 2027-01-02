@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Memory stays bounded on very large logs. The first 100,000 lines of each log are all
+  kept; after that, routine INFO and DEBUG lines that cannot be evidence are skipped as
+  they are read, with two lines of context kept before each line that stays. The report
+  says how many lines were skipped (`lines_skipped` in JSON), and `--keep-lines N`
+  changes the budget (0 keeps everything). `benchmarks/large_log.py` measures it: on a
+  1,000,000-line log peak memory drops from 326 MiB to 32 MiB with the same root cause.
 - `catalog check --strict` also checks how each entry is written - no TODO text, every
   extracted value used, two or more fixes, https docs links, and no emails, keys or
   credentials in the example. CI runs it, and it caught an unused value and an overlong
