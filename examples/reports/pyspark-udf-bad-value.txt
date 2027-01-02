@@ -1,4 +1,4 @@
-spark-explain 1.0.0: examples/logs/pyspark-udf-bad-value.log, 27 lines
+spark-explain 1.0.1: examples/logs/pyspark-udf-bad-value.log, 27 lines
 
 ROOT CAUSE
   ValueError: invalid literal for int() with base 10: 'n/a'

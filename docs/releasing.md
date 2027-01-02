@@ -7,13 +7,14 @@
 4. Commit, push, then tag and push the tag:
 
    ```bash
-   git tag v1.0.0
-   git push origin v1.0.0
+   git tag v1.0.1
+   git push origin v1.0.1
    ```
 
 The `release` workflow checks that the tag matches the version, builds the sdist and
 wheel, installs the wheel in a clean environment and runs `catalog check --strict` and a
-sample log with it, then publishes to PyPI.
+sample log with it, then publishes to PyPI - once publishing is switched on (below).
+Until then the `publish` job is skipped, not failed.
 
 ## One-time PyPI setup
 
@@ -31,3 +32,7 @@ new project, a "pending publisher") with:
 
 and creates an environment named `pypi` in the repository settings (Settings >
 Environments), optionally with required reviewers so each upload needs an approval.
+
+Then switch publishing on: add a repository variable `PYPI_PUBLISH` with the value
+`true` (Settings > Secrets and variables > Actions > Variables). To publish a version
+that was tagged before that, re-run its `release` workflow from the Actions tab.

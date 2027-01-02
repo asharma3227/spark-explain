@@ -42,4 +42,4 @@ A JVM ran out of heap. When the error comes from a task it is an executor that r
 | --- | --- | --- |
 | Task 37 in stage 12.0 failed 4 times | `examples/logs/databricks-notebook-oom.txt:47` |  |
 
-<sub>spark-explain 1.0.0 · `examples/logs/databricks-notebook-oom.txt` · 60 lines</sub>
+<sub>spark-explain 1.0.1 · `examples/logs/databricks-notebook-oom.txt` · 60 lines</sub>

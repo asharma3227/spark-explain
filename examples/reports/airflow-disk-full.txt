@@ -1,4 +1,4 @@
-spark-explain 1.0.0: examples/logs/airflow-disk-full.log, 22 lines
+spark-explain 1.0.1: examples/logs/airflow-disk-full.log, 22 lines
 
 ROOT CAUSE
   java.io.IOException: No space left on device

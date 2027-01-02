@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spark-explain"
-version = "1.0.0"
+version = "1.0.1"
 description = "Explain Spark and PySpark job failures: find the root cause in the log and suggest fixes."
 readme = "README.md"
 license = "MIT"

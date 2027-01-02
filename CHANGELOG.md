@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 - 2027-01-02
+
+- The README installs from GitHub: the package is not on PyPI yet, so
+  `pip install spark-explain` did not work.
+- The release workflow publishes to PyPI only once the `PYPI_PUBLISH` repository
+  variable is `true`, after the trusted-publisher setup in `docs/releasing.md`. Before,
+  every tag failed at the upload with `invalid-publisher`; now the release stops after
+  the tested build.
+
 ## 1.0.0 - 2027-01-02
 
 The catalog grows to 47 entries and gets tools to browse and review it; large logs are

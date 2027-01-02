@@ -9,7 +9,7 @@ explains it with a catalog of known failures written in plain YAML that anyone c
 
 ```text
 $ spark-explain yarn_memory_kill.log
-spark-explain 1.0.0: yarn_memory_kill.log, 11 lines
+spark-explain 1.0.1: yarn_memory_kill.log, 11 lines
 
 ROOT CAUSE
   Container killed for exceeding its physical memory limit: 12.1 GB of 12 GB used
@@ -37,14 +37,11 @@ KNOWN ISSUE  SPK-MEM-003  Container killed by YARN for exceeding its memory limi
 ## Install
 
 ```bash
-pip install spark-explain
+pip install git+https://github.com/asharma3227/spark-explain@v1.0.1
 ```
 
-or, for a tagged version straight from GitHub:
-
-```bash
-pip install git+https://github.com/asharma3227/spark-explain@v1.0.0
-```
+The package is not on PyPI yet; releases are built and tested for it, and
+[docs/releasing.md](docs/releasing.md) has the one-time setup that switches publishing on.
 
 Python 3.10 or later. The only dependency is PyYAML.
 
@@ -126,7 +123,7 @@ root cause becomes an error annotation, and the step's outputs say what was foun
 - name: Explain the Spark failure
   if: failure()
   id: explain
-  uses: asharma3227/spark-explain@v1.0.0
+  uses: asharma3227/spark-explain@v1.0.1
   with:
     logs: logs/**/*.log          # files, folders or globs
     catalog: ops/spark-catalog   # optional: your own entries

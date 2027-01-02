@@ -1,8 +1,10 @@
 name: release
 
-# Push a tag like v1.0.0 to build, test and publish that version to PyPI.
-# Publishing uses PyPI trusted publishing (no token is stored in the
-# repository); see docs/releasing.md for the one-time setup.
+# Push a tag like v1.0.0 to build and test that version, and publish it to
+# PyPI. Publishing uses PyPI trusted publishing (no token is stored in the
+# repository) and runs only once the repository variable PYPI_PUBLISH is
+# "true", after the one-time setup in docs/releasing.md; until then the
+# release stops after the tested build instead of failing at the upload.
 
 on:
   push:
@@ -44,6 +46,7 @@ jobs:
 
   publish:
     needs: build
+    if: vars.PYPI_PUBLISH == 'true'
     runs-on: ubuntu-latest
     environment:
       name: pypi
