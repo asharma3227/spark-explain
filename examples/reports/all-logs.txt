@@ -1,4 +1,4 @@
-spark-explain 0.3.0: 7 logs, 7 with a failure, 7 explained by the catalog
+spark-explain 1.0.0: 7 logs, 7 with a failure, 7 explained by the catalog
 
 LOG                                          ROOT CAUSE                                  KNOWN ISSUE
 examples/logs/airflow-disk-full.log          java.io.IOException: No space left on d...  SPK-SHF-003

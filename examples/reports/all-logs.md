@@ -21,4 +21,4 @@
 - **SPK-PY-006** Your Python function raised an error on an executor: 1 log
 - **SPK-MEM-003** Container killed by YARN for exceeding its memory limit: 1 log
 
-<sub>spark-explain 0.3.0</sub>
+<sub>spark-explain 1.0.0</sub>

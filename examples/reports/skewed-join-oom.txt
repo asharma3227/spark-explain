@@ -1,4 +1,4 @@
-spark-explain 0.3.0: examples/logs/skewed-join-oom.log, 32 lines
+spark-explain 1.0.0: examples/logs/skewed-join-oom.log, 32 lines
 
 ROOT CAUSE
   java.lang.OutOfMemoryError: Java heap space

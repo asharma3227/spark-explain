@@ -36,4 +36,4 @@ The query uses a column, amount, that does not exist at the point where it is us
 
 **Read more:** [spark.apache.org/…/sql-error-conditions.html](https://spark.apache.org/docs/latest/sql-error-conditions.html) · [spark.apache.org/…/sql-ref-identifier.html](https://spark.apache.org/docs/latest/sql-ref-identifier.html)
 
-<sub>spark-explain 0.3.0 · `examples/logs/databricks-missing-column.txt` · 29 lines</sub>
+<sub>spark-explain 1.0.0 · `examples/logs/databricks-missing-column.txt` · 29 lines</sub>

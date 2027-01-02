@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2027-01-02
 
+The catalog grows to 47 entries and gets tools to browse and review it; large logs are
+read in bounded memory; releases are published to PyPI. The command line, the JSON
+report, the catalog format and the GitHub Action inputs and outputs are now stable and
+follow semantic versioning.
+
+- Releases are built, tested as a wheel and published to PyPI from a version tag, with
+  trusted publishing (`docs/releasing.md`).
 - [docs/catalog.md](docs/catalog.md): every catalog entry, grouped by category, with its
   match rules, explanation, causes, fixes and links. `spark-explain catalog docs`
   generates it, and a test fails when it is out of date.

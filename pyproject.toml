@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spark-explain"
-version = "0.3.0"
+version = "1.0.0"
 description = "Explain Spark and PySpark job failures: find the root cause in the log and suggest fixes."
 readme = "README.md"
 license = "MIT"
@@ -13,11 +13,15 @@ requires-python = ">=3.10"
 authors = [{ name = "Ankita Sharma", email = "asharma32@atlassian.com" }]
 keywords = ["spark", "pyspark", "debugging", "logs", "data-engineering"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Software Development :: Debuggers",
     "Topic :: System :: Logging",
 ]
@@ -32,6 +36,8 @@ spark-explain = "spark_explain.cli:main"
 [project.urls]
 Homepage = "https://github.com/asharma3227/spark-explain"
 Issues = "https://github.com/asharma3227/spark-explain/issues"
+Changelog = "https://github.com/asharma3227/spark-explain/blob/main/CHANGELOG.md"
+Catalog = "https://github.com/asharma3227/spark-explain/blob/main/docs/catalog.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]

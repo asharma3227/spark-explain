@@ -35,4 +35,4 @@ YARN stopped an executor because the whole container used 12.1 GB of its 12 GB p
 | Exit code 15 | `examples/logs/yarn-memory-overhead.log:11` |  |
 | Task 17 in stage 5.0 failed 4 times | `examples/logs/yarn-memory-overhead.log:6` | SPK-MEM-003: Container killed by YARN for exceeding its memory limit |
 
-<sub>spark-explain 0.3.0 · `examples/logs/yarn-memory-overhead.log` · 11 lines</sub>
+<sub>spark-explain 1.0.0 · `examples/logs/yarn-memory-overhead.log` · 11 lines</sub>
